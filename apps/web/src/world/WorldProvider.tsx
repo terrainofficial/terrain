@@ -8,7 +8,7 @@ interface Ctx {
   world: React.MutableRefObject<World | null>;
   env: Environment | null; stats: WorldStats | null;
   supported: boolean; activeQuality: QualityName | null;
-  place: Place; setLocation: (p: 'approximate' | 'timezone') => Promise<string | null>;
+  place: Place; registerSlot: (el: HTMLElement | null) => void; setLocation: (p: 'approximate' | 'timezone') => Promise<string | null>;
 }
 const C = createContext<Ctx | null>(null);
 export const useWorld = () => { const c = useContext(C); if (!c) throw new Error('no world'); return c; };
@@ -34,6 +34,8 @@ export function WorldProvider({ mode, children }: { mode: 'landing' | 'app'; chi
   const [active, setActive] = useState<QualityName | null>(null);
   const [place, setPlace] = useState<Place>(loadPlace);
   const [supported] = useState(() => webglSupported());
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const reduceOS = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const reduce = settings.reduceMotion || reduceOS;
   const initial = useRef({ q: settings.quality, reduce, place });
@@ -57,13 +59,33 @@ export function WorldProvider({ mode, children }: { mode: 'landing' | 'app'; chi
   }, [supported]);
 
   useEffect(() => { worldRef.current?.setMode(mode); }, [mode]);
+  // The canvas lives in a fixed box that tracks a slot element (the landing hero figure); with no slot it is hidden and paused.
+  useEffect(() => {
+    const box = boxRef.current; if (!box) return;
+    worldRef.current?.setPaused(!slot);
+    if (!slot) { box.style.display = 'none'; return; }
+    box.style.display = '';
+    let raf = 0;
+    const place = () => {
+      const r = slot.getBoundingClientRect();
+      box.style.transform = `translate3d(${r.left}px,${r.top}px,0)`;
+      box.style.width = `${r.width}px`; box.style.height = `${r.height}px`;
+      const visible = r.bottom > 0 && r.top < innerHeight;
+      worldRef.current?.setPaused(!visible);
+    };
+    const on = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    place();
+    addEventListener('scroll', on, { passive: true }); addEventListener('resize', on);
+    const ro = new ResizeObserver(on); ro.observe(slot);
+    return () => { cancelAnimationFrame(raf); removeEventListener('scroll', on); removeEventListener('resize', on); ro.disconnect(); };
+  }, [slot, supported]);
   useEffect(() => { worldRef.current?.setQuality(settings.quality); }, [settings.quality]);
   useEffect(() => { worldRef.current?.setReduceMotion(reduce); }, [reduce]);
   useEffect(() => { worldRef.current?.setTimeOverride(settings.timeOverride); }, [settings.timeOverride]);
   useEffect(() => { worldRef.current?.setPlace(place); }, [place]);
 
   const value = useMemo<Ctx>(() => ({
-    world: worldRef, env, stats, supported, activeQuality: active, place,
+    world: worldRef, registerSlot: setSlot, env, stats, supported, activeQuality: active, place,
     // Location is opt-in, coarsened to 0.5° (~50 km) and kept on this device only.
     setLocation: async (kind) => {
       if (kind === 'timezone') { localStorage.removeItem(PLACE_KEY); setPlace(placeFromTimezone()); return null; }
@@ -81,7 +103,7 @@ export function WorldProvider({ mode, children }: { mode: 'landing' | 'app'; chi
 
   return (
     <C.Provider value={value}>
-      <div className={`world-bg ${supported ? '' : 'nogl'}`} aria-hidden>
+      <div ref={boxRef} className="world-slot-canvas" style={{ display: 'none', top: 0, left: 0 }} aria-hidden>
         {supported ? <canvas ref={canvasRef} /> : <div className="world-fallback" data-phase={env?.label ?? phaseNow()} />}
       </div>
       {children}

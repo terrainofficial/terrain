@@ -15,7 +15,7 @@ const NB = (name: string) => <NotBuilt name={name} />;
 
 function Gate({ children }: { children: React.ReactNode }) {
   const { store, status } = useSession();
-  if (status !== 'ready' || !store) return <div style={{ position: 'relative', zIndex: 1, display: 'grid', placeItems: 'center', height: '100dvh' }} role="status"><span className="mono dim">Loading your workspace…</span></div>;
+  if (status !== 'ready' || !store) return <div style={{ display: 'grid', placeItems: 'center', height: '100dvh' }} role="status"><span className="mono dim">Loading your workspace…</span></div>;
   return <>{children}</>;
 }
 

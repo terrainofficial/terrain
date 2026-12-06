@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useAgents, useApprovals, useEvents, useMcpConfigs, useTasks } from '../../data/hooks';
 import { useActiveWorkspace } from '../workspace';
-import { useWorld } from '../../world/WorldProvider';
 import { Button, Empty, Panel, StatusDot, timeAgo } from '../../ui';
 import { AGENT_STATUSES, TASK_STATES } from '@terrain/shared';
 
@@ -9,7 +8,6 @@ export function Overview() {
   const { ws } = useActiveWorkspace();
   const agents = useAgents(ws?.id), tasks = useTasks(ws?.id), approvals = useApprovals(ws?.id), mcp = useMcpConfigs(ws?.id);
   const events = useEvents(ws?.id);
-  const { env } = useWorld();
   const pending = approvals.filter((a) => a.state === 'pending');
   const count = <T extends string>(xs: { [k: string]: unknown }[], key: string, v: T) => xs.filter((x) => x[key] === v).length;
   const fresh = agents.length === 0;
@@ -53,24 +51,13 @@ export function Overview() {
         </Panel>
       </div>
 
-      <div className="grid-2">
+      <div>
         <Panel title="Recent activity" actions={<Link to="/app/activity">All</Link>} flush>
           {events.length === 0 ? <div className="panel-b"><Empty title="Nothing yet">Agent messages, tool calls and approvals appear here as they happen.</Empty></div> : (
             <table className="table"><tbody>{events.slice(-8).reverse().map((e) => (
               <tr key={e.id}><td className="mono mute" style={{ width: 90 }}>{timeAgo(e.ts)}</td><td className="mono dim" style={{ width: 90 }}>{e.kind}</td><td className="trunc" style={{ maxWidth: 360 }}>{e.text ?? e.tool ?? ''}</td></tr>
             ))}</tbody></table>
           )}
-        </Panel>
-        <Panel title="The world right now">
-          {env ? (
-            <div className="col" style={{ gap: 6 }}>
-              <div className="row"><span className="dim grow">Phase</span><span>{env.label}</span></div>
-              <div className="row"><span className="dim grow">Sun altitude</span><span className="mono">{env.sunAlt.toFixed(1)}°</span></div>
-              <div className="row"><span className="dim grow">Moon</span><span>{env.moonPhase} · {Math.round(env.moonIllumination * 100)}%</span></div>
-              <div className="row"><span className="dim grow">Place</span><span>{env.place.label}</span></div>
-              <p className="mute" style={{ fontSize: 12 }}>Computed from your clock and {env.place.source === 'timezone' ? 'timezone' : 'approximate location'}. Adjust in Settings.</p>
-            </div>
-          ) : <p className="dim">The world view is not running (WebGL unavailable or still loading).</p>}
         </Panel>
       </div>
     </div>

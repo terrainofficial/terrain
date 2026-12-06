@@ -122,6 +122,7 @@ export class World {
   private fixedTime: Date | null = null;
   private reduceMotion: boolean;
   private raf = 0;
+  private paused = false;
   private disposed = false;
   private lastT = 0;
   private clock = 0;
@@ -177,7 +178,7 @@ export class World {
   private statTimer = 0;
   private opts: WorldOptions;
   private resizeObs: ResizeObserver;
-  private onVis = () => { if (document.hidden) cancelAnimationFrame(this.raf); else if (!this.disposed) { this.lastT = performance.now(); this.raf = requestAnimationFrame(this.frame); } };
+  private onVis = () => { if (document.hidden) cancelAnimationFrame(this.raf); else if (!this.disposed && !this.paused) { this.lastT = performance.now(); this.raf = requestAnimationFrame(this.frame); } };
 
   constructor(opts: WorldOptions) {
     this.opts = opts;
@@ -238,6 +239,14 @@ export class World {
   /** Pin the sky to an exact instant (time scrubber, tests). `null` returns to the clock. */
   setFixedTime(d: Date | null) { this.fixedTime = d; this.envTimer = 99; }
   get quality(): QualityName { return this.preset.name; }
+
+  /** Stop rendering while the canvas is not visible (e.g. inside the app). */
+  setPaused(p: boolean) {
+    if (p === this.paused || this.disposed) return;
+    this.paused = p;
+    if (p) cancelAnimationFrame(this.raf);
+    else { this.lastT = performance.now(); this.raf = requestAnimationFrame(this.frame); }
+  }
 
   dispose() {
     this.disposed = true;

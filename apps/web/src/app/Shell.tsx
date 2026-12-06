@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useApprovals, useStore, useDocs } from '../data/hooks';
+import { useAgents, useApprovals, useStore } from '../data/hooks';
 import { useSession } from '../session';
 import { useOnline } from '../lib/useOnline';
 import { useWorld } from '../world/WorldProvider';
@@ -32,9 +32,8 @@ export function Shell() {
   const { ws, all, select } = useActiveWorkspace();
   const approvals = useApprovals(ws?.id).filter((a) => a.state === 'pending').length;
   const sync = useSync();
-  const { env, stats } = useWorld();
+  const { env } = useWorld();
   const store = useStore();
-  void useDocs;
 
   const goto = useMemo(() => Object.fromEntries(NAV.map((n) => [n.key, n.to])), []);
   useShortcuts(() => setPal(true), goto);
@@ -51,56 +50,69 @@ export function Shell() {
     ...all.map((w) => ({ id: `ws-${w.id}`, label: `Switch to workspace: ${w.name}`, group: 'Workspace', run: () => select(w.id) })),
   ], [nav, sync, store, all, select]);
 
+  const initial = (user?.displayName ?? 'L').slice(0, 1).toUpperCase();
+  const agents = useAgents(ws?.id);
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
-      <header className="topbar">
-        <Button className="menu-btn" variant="ghost" icon aria-label="Toggle navigation" onClick={() => setSide((s) => !s)}>☰</Button>
-        <Link to="/" className="brand"><Logo /> <span className="hide-sm">Terrain</span></Link>
-        <Select aria-label="Active workspace" value={ws?.id ?? ''} onChange={(e) => select(e.target.value)} style={{ width: 'auto', maxWidth: 200, height: 28, minHeight: 28, padding: '0 8px' }}>
-          {all.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-        </Select>
-        <span className="grow" />
-        <Button size="sm" variant="ghost" className="hide-sm" onClick={() => setPal(true)}>Search commands <kbd className="kbd">Ctrl K</kbd></Button>
-        <button className="sync-pill" onClick={() => void sync.syncNow()} title={sync.detail} aria-label={`Sync status: ${sync.label}. ${sync.detail}`}>
-          <i className={`dot ${sync.tone}`} /> <span>{sync.label}</span>
-        </button>
-        <Menu align="right" trigger={(p) => (
-          <Button variant="ghost" size="sm" {...p}>{user ? <>{user.avatarUrl && <img src={user.avatarUrl} alt="" width={18} height={18} referrerPolicy="no-referrer" />}<span className="hide-sm">{user.displayName}</span></> : 'Local mode'}</Button>
-        )}>
-          {(close) => (<>
-            {user ? <div style={{ padding: '6px 10px' }} className="dim">{user.email ?? user.displayName}</div> : <div style={{ padding: '6px 10px' }} className="dim">Data stays on this device.</div>}
-            {accounts.filter((a) => a.id !== user?.id).map((a) => <button key={a.id} role="menuitem" onClick={() => { close(); void switchAccount(a.id); }}>Switch to {a.displayName ?? a.email ?? a.id}</button>)}
-            {user ? <>
-              <button role="menuitem" onClick={() => { close(); nav('/signin?add=1'); }}>Add another account</button>
-              <hr />
-              <button role="menuitem" onClick={() => { close(); void signOut(); }}>Sign out</button>
-            </> : <button role="menuitem" onClick={() => { close(); nav('/signin'); }}>Sign in to sync</button>}
-          </>)}
-        </Menu>
-      </header>
-
-      <nav className={`sidebar ${side ? 'open' : ''}`} aria-label="Main" onClick={() => setSide(false)}>
-        {NAV.map((n, i) => (
-          <div key={n.to}>
-            {i === 9 && <div className="nav-sep" />}
-            <NavLink to={n.to} end={'end' in n} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+      <nav className={`sidebar ${side ? 'open' : ''}`} aria-label="Main">
+        <div className="side-top">
+          <Link to="/" aria-label="Terrain home"><Logo size={18} /></Link>
+          <Button className="menu-btn" variant="ghost" size="sm" icon aria-label="Close navigation" onClick={() => setSide(false)}>✕</Button>
+        </div>
+        <Button className="side-new" variant="primary" onClick={() => { setSide(false); nav('/app/agents?new=1'); }}>New conversation</Button>
+        <div className="side-scroll" onClick={() => setSide(false)}>
+          {NAV.slice(0, 9).map((n) => (
+            <NavLink key={n.to} to={n.to} end={'end' in n} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               {n.label}{n.to === '/app/approvals' && approvals > 0 && <span className="count" aria-label={`${approvals} pending`}>{approvals}</span>}
             </NavLink>
-          </div>
-        ))}
+          ))}
+          <div className="side-label">Conversations</div>
+          {agents.length === 0 && <div className="mute" style={{ padding: '4px 10px', fontSize: 13 }}>No conversations yet</div>}
+          {agents.slice(0, 12).map((a) => (
+            <NavLink key={a.id} to={`/app/agents/${a.id}`} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+              <StatusDot status={a.status} /><span className="trunc">{a.name}</span>
+            </NavLink>
+          ))}
+        </div>
+        <div className="side-bottom">
+          <NavLink to="/app/settings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={() => setSide(false)}>Settings</NavLink>
+          <Menu align="left" trigger={(p) => (
+            <button className="acct" {...p}>
+              <span className="avatar">{user?.avatarUrl ? <img src={user.avatarUrl} alt="" referrerPolicy="no-referrer" /> : initial}</span>
+              <span className="grow"><div className="trunc" style={{ fontSize: 13.5, fontWeight: 500 }}>{user?.displayName ?? 'Local mode'}</div><div className="mute trunc" style={{ fontSize: 12 }}>{user?.email ?? 'Stored on this device'}</div></span>
+            </button>
+          )}>
+            {(close) => (<>
+              {accounts.filter((a) => a.id !== user?.id).map((a) => <button key={a.id} role="menuitem" onClick={() => { close(); void switchAccount(a.id); }}>Switch to {a.displayName ?? a.email ?? a.id}</button>)}
+              {user ? <>
+                <button role="menuitem" onClick={() => { close(); nav('/signin?add=1'); }}>Add another account</button>
+                <hr /><button role="menuitem" onClick={() => { close(); void signOut(); }}>Sign out</button>
+              </> : <button role="menuitem" onClick={() => { close(); nav('/signin'); }}>Sign in to sync</button>}
+            </>)}
+          </Menu>
+        </div>
       </nav>
+      <div className={`scrim ${side ? 'open' : ''}`} onClick={() => setSide(false)} />
 
-      <main id="main" className="main" tabIndex={-1}>
-        {(!online || !serverReachable) && user && <div className="offline-banner" role="status" style={{ margin: '-24px -24px 16px' }}>Offline — changes saved locally</div>}
-        {!online && !user && <div className="offline-banner" role="status" style={{ margin: '-24px -24px 16px' }}>Offline — changes saved locally</div>}
-        <Outlet />
-      </main>
+      <div className="main">
+        <header className="topbar">
+          <Button className="menu-btn" variant="ghost" icon aria-label="Open navigation" onClick={() => setSide(true)}>☰</Button>
+          <Select aria-label="Active workspace" value={ws?.id ?? ''} onChange={(e) => select(e.target.value)} style={{ width: 'auto', maxWidth: 220, height: 30, minHeight: 30, padding: '0 8px', border: 0, background: 'transparent', fontWeight: 500 }}>
+            {all.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </Select>
+          <span className="grow" />
+          <Button size="sm" variant="ghost" className="hide-sm" onClick={() => setPal(true)}>Search <kbd className="kbd">Ctrl K</kbd></Button>
+          <button className="sync-pill" onClick={() => void sync.syncNow()} title={sync.detail} aria-label={`Sync status: ${sync.label}. ${sync.detail}`}>
+            <i className={`dot ${sync.tone}`} /> <span>{sync.label}</span>
+          </button>
+        </header>
+        {(!online || !serverReachable) && (user || !online) && <div className="offline-banner" role="status">Offline — changes saved locally</div>}
+        <main id="main" className="main-scroll" tabIndex={-1}><Outlet /></main>
+      </div>
 
       <footer className="footbar">
-        <span><StatusDot status={sync.tone} /> {sync.label}</span>
-        {env && <span className="hide-sm">{env.label} · {env.place.label}{env.overridden ? ' · time override' : ''}</span>}
-        {stats && <span className="hide-sm">{stats.quality} · {Math.round(stats.fps)} fps</span>}
+        <span className="hide-sm">{env ? `${env.label} · ${env.place.label}` : ''}</span>
         <span className="grow" />
         <Link to="/docs">Docs</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/terms">Terms</Link>
         <a href="https://github.com/terrainofficial" target="_blank" rel="noreferrer">GitHub</a>
