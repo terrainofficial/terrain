@@ -2,7 +2,7 @@
   "name": "terrain",
   "private": true,
   "version": "0.1.0",
-  "description": "Terrain \u2014 a calm, local-first control environment for AI agents, MCP servers and GitHub workflows.",
+  "description": "Terrain — a calm, local-first control environment for AI agents, MCP servers and GitHub workflows.",
   "license": "Apache-2.0",
   "type": "module",
   "workspaces": [
@@ -25,9 +25,10 @@
     "build:site": "npm run build -w @terrain/site"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "concurrently": "^9.0.0",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^5.6.0",
-    "vitest": "^3.0.0",
-    "@types/node": "^22.0.0"
+    "vitest": "^3.0.0"
   }
 }
