@@ -9,6 +9,11 @@ import { Overview } from './app/pages/Overview';
 import { Workspaces } from './app/pages/Workspaces';
 import { SignIn } from './app/pages/SignIn';
 import { NotBuilt } from './app/pages/NotBuilt';
+import { Agents } from './app/pages/Agents';
+import { Chat } from './app/pages/Chat';
+import { Approvals } from './app/pages/Approvals';
+import { Settings } from './app/pages/Settings';
+import { RuntimeProvider } from './agent/RuntimeProvider';
 
 const NB = (name: string) => <NotBuilt name={name} />;
 
@@ -28,17 +33,18 @@ function Inner() {
       <Routes>
         <Route path="/" element={<Navigate to="/app" replace />} />
         <Route path="/signin" element={<SignIn />} />
-        <Route path="/app" element={<Gate><Shell /></Gate>}>
+        <Route path="/app" element={<Gate><RuntimeProvider><Shell /></RuntimeProvider></Gate>}>
           <Route index element={<Overview />} />
-          <Route path="agents/*" element={NB('Agents')} />
+          <Route path="agents" element={<Agents />} />
+          <Route path="agents/:id" element={<Chat />} />
           <Route path="tasks/*" element={NB('Tasks')} />
           <Route path="mcp/*" element={NB('MCP')} />
           <Route path="workspaces" element={<Workspaces />} />
           <Route path="github/*" element={NB('GitHub')} />
           <Route path="activity" element={NB('Activity')} />
-          <Route path="approvals" element={NB('Approvals')} />
+          <Route path="approvals" element={<Approvals />} />
           <Route path="context" element={NB('Personal Context')} />
-          <Route path="settings" element={NB('Settings')} />
+          <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

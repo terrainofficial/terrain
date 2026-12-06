@@ -5,7 +5,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/shell.css';
-import './styles/site.css';
+import './styles/chat.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 

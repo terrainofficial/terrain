@@ -9,6 +9,7 @@ import { CommandPalette, useShortcuts, type Command } from './Palette';
 import { useActiveWorkspace } from './workspace';
 import { useSync } from '../data/syncContext';
 import { Logo } from './Logo';
+import { ApprovalDialog } from './ApprovalDialog';
 import { SITE_URL } from '../lib/links';
 
 export const NAV = [
@@ -118,6 +119,7 @@ export function Shell() {
         <a href={`${SITE_URL}/docs`}>Docs</a><a href={`${SITE_URL}/legal/privacy`}>Privacy</a><a href={`${SITE_URL}/legal/terms`}>Terms</a>
         <a href="https://github.com/terrainofficial" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
+      <ApprovalDialog />
       {pal && <CommandPalette commands={commands} onClose={() => setPal(false)} />}
     </div>
   );
