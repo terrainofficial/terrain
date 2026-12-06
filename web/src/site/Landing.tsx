@@ -92,6 +92,6 @@ export function Landing() {
         <div className="s-wide hero-actions" style={{ justifyContent: 'center', marginTop: 36 }}><Link className="btn primary lg" to="/app">Open Terrain</Link><Link className="btn lg" to="/docs">Documentation</Link></div></div></section>
     </main>
     <Footer />
-    {sky && <div className="hud" aria-label="Sky information"><div className="head"><span>Sky · live</span><LogoMark size={10} mono /></div><div>Sun alt <b>{sky.sunAlt.toFixed(0)}°</b> · Moon alt <b>{sky.moonAlt.toFixed(0)}°</b></div><div>Moon <b>{sky.moon.name}</b> · {(sky.moon.illumination * 100).toFixed(0)}% lit</div></div>}
+    {sky && progress < 0.96 && <div className="hud" aria-label="Sky information"><div className="head"><span>Sky · live</span><LogoMark size={10} mono /></div><div>Sun alt <b>{sky.sunAlt.toFixed(0)}°</b> · Moon alt <b>{sky.moonAlt.toFixed(0)}°</b></div><div>Moon <b>{sky.moon.name}</b> · {(sky.moon.illumination * 100).toFixed(0)}% lit</div></div>}
   </>;
 }
