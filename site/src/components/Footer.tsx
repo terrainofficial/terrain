@@ -1,5 +1,5 @@
-import { Link } from 'react-router-dom';
-import { Logo } from '../app/Logo';
+import { SiteLink as Link } from './SiteLink';
+import { Logo } from '@web/app/Logo';
 
 const COLS = [
   { h: 'Product', l: [['Agents', '/app/agents'], ['MCP', '/app/mcp'], ['Workspaces', '/app/workspaces'], ['Approvals', '/app/approvals'], ['Personal Context', '/app/context']] },
@@ -15,7 +15,7 @@ export function Footer() {
         <div className="ftr-grid">
           <div className="col"><Logo size={22} /><p className="dim" style={{ maxWidth: '30ch' }}>Control your agents. Own your workflow.</p></div>
           {COLS.map((c) => (
-            <div key={c.h}><h4>{c.h}</h4><ul>{c.l.map(([t, to]) => <li key={t}>{to.startsWith('http') ? <a href={to} target="_blank" rel="noreferrer">{t}</a> : <Link to={to}>{t}</Link>}</li>)}</ul></div>
+            <div key={c.h}><h4>{c.h}</h4><ul>{c.l.map(([t, to]) => <li key={t}><Link to={to}>{t}</Link></li>)}</ul></div>
           ))}
         </div>
         <div className="ftr-bot"><span>© {new Date().getFullYear()} Terrain</span><span>Open source · local-first</span></div>

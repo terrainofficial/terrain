@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { Badge, Button } from '../ui';
-import { Header } from '../site/Header';
-import { Footer } from '../site/Footer';
-import { useWorld } from '../world/WorldProvider';
+import { SiteLink as Link } from './components/SiteLink';
+import { Badge, Button } from '@web/ui';
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+import { useWorld } from '@web/world/WorldProvider';
 
 const PRODUCTS = [
   { n: '01', t: 'Agents', d: 'Run agents against the model you choose. Every message, tool call and file change is recorded and can be paused.', tags: ['Anthropic', 'OpenAI-compatible', 'Ollama'], to: '/app/agents' },
@@ -68,7 +68,7 @@ export function Landing() {
             <p>No account needed. Create a workspace, add a provider key and talk to your first agent. Sign in later to sync.</p>
             <div className="ctas" style={{ marginTop: 32, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <Link to="/app"><Button variant="primary" className="lg">Open the app</Button></Link>
-              <a href="https://github.com/terrainofficial/terrain" target="_blank" rel="noreferrer"><Button className="lg">View on GitHub</Button></a>
+              <Link to="https://github.com/terrainofficial/terrain"><Button className="lg">View on GitHub</Button></Link>
             </div>
           </div>
         </section>

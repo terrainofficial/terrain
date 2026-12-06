@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useSession } from '../../session';
 import { Button, Panel } from '../../ui';
 import { Logo } from '../Logo';
+import { SITE_URL } from '../../lib/links';
 
 const ERRORS: Record<string, string> = {
   access_denied: 'Sign-in was cancelled.', state_mismatch: 'That sign-in link expired. Please try again.',
@@ -25,7 +26,7 @@ export function SignIn() {
           <a href={href('google')} style={{ pointerEvents: providers.google ? undefined : 'none' }}><Button className="lg" disabled={!providers.google} style={{ width: '100%' }}>Continue with Google</Button></a>
           <a href={href('github')} style={{ pointerEvents: providers.github ? undefined : 'none' }}><Button className="lg" disabled={!providers.github} style={{ width: '100%' }}>Continue with GitHub</Button></a>
           {!providers.google && !providers.github && <p className="mute" style={{ fontSize: 12 }}>No OAuth provider is configured on this server. See docs/OAUTH_SETUP.md.</p>}
-          <p className="mute" style={{ fontSize: 12 }}>We request the minimum scopes. GitHub repository access is asked for separately, only if you choose it. <Link to="/legal/privacy">Privacy</Link></p>
+          <p className="mute" style={{ fontSize: 12 }}>We request the minimum scopes. GitHub repository access is asked for separately, only if you choose it. <a className="link" href={`${SITE_URL}/legal/privacy`}>Privacy</a></p>
           <Link to="/app"><Button variant="ghost" style={{ width: '100%' }}>Continue without an account</Button></Link>
         </div>
       </Panel>

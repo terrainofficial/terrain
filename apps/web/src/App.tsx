@@ -5,7 +5,6 @@ import { SyncProvider } from './data/syncContext';
 import { WorldProvider } from './world/WorldProvider';
 import { ToastProvider } from './ui';
 import { Shell } from './app/Shell';
-import { Landing } from './app/Landing';
 import { Overview } from './app/pages/Overview';
 import { Workspaces } from './app/pages/Workspaces';
 import { SignIn } from './app/pages/SignIn';
@@ -21,12 +20,13 @@ function Gate({ children }: { children: React.ReactNode }) {
 
 function Inner() {
   const loc = useLocation();
-  const mode = loc.pathname === '/' ? 'landing' : 'app';
+  const mode = 'app' as const;
+  void loc;
   void lazy; void Suspense;
   return (
     <WorldProvider mode={mode}>
       <Routes>
-        <Route path="/" element={<Landing />} />
+        <Route path="/" element={<Navigate to="/app" replace />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/app" element={<Gate><Shell /></Gate>}>
           <Route index element={<Overview />} />

@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button } from '../ui';
-import { Logo } from '../app/Logo';
+import { SiteLink as Link } from './SiteLink';
+import { Button } from '@web/ui';
+import { Logo } from '@web/app/Logo';
 import { NAV_GROUPS } from './nav';
 
-const Item = ({ to, children, ...p }: { to: string; children: React.ReactNode } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
-  to.startsWith('http') ? <a href={to} target="_blank" rel="noreferrer" {...p}>{children}</a> : <Link to={to} {...p}>{children}</Link>;
+const Item = Link;
 
 export function Header() {
   const [open, setOpen] = useState<string | null>(null);

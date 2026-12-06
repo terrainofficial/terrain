@@ -9,6 +9,7 @@ import { CommandPalette, useShortcuts, type Command } from './Palette';
 import { useActiveWorkspace } from './workspace';
 import { useSync } from '../data/syncContext';
 import { Logo } from './Logo';
+import { SITE_URL } from '../lib/links';
 
 export const NAV = [
   { to: '/app', label: 'Overview', key: 'o', end: true },
@@ -46,7 +47,7 @@ export function Shell() {
     { id: 'add-mcp', label: 'Add MCP server', group: 'Create', run: () => nav('/app/mcp?new=1') },
     { id: 'sync', label: 'Sync now', group: 'Data', run: () => void sync.syncNow() },
     { id: 'export', label: 'Export local data (JSON)', group: 'Data', run: () => void download(store) },
-    { id: 'home', label: 'Open landing page', group: 'Navigate', run: () => nav('/') },
+    { id: 'home', label: 'Open terrain website', group: 'Navigate', run: () => { location.href = SITE_URL; } },
     ...all.map((w) => ({ id: `ws-${w.id}`, label: `Switch to workspace: ${w.name}`, group: 'Workspace', run: () => select(w.id) })),
   ], [nav, sync, store, all, select]);
 
@@ -57,7 +58,7 @@ export function Shell() {
       <a className="skip" href="#main">Skip to content</a>
       <nav className={`sidebar ${side ? 'open' : ''}`} aria-label="Main">
         <div className="side-top">
-          <Link to="/" aria-label="Terrain home"><Logo size={18} /></Link>
+          <a href={SITE_URL} aria-label="Terrain home"><Logo size={18} /></a>
           <Button className="menu-btn" variant="ghost" size="sm" icon aria-label="Close navigation" onClick={() => setSide(false)}>✕</Button>
         </div>
         <Button className="side-new" variant="primary" onClick={() => { setSide(false); nav('/app/agents?new=1'); }}>New conversation</Button>
@@ -114,7 +115,7 @@ export function Shell() {
       <footer className="footbar">
         <span className="hide-sm">{env ? `${env.label} · ${env.place.label}` : ''}</span>
         <span className="grow" />
-        <Link to="/docs">Docs</Link><Link to="/legal/privacy">Privacy</Link><Link to="/legal/terms">Terms</Link>
+        <a href={`${SITE_URL}/docs`}>Docs</a><a href={`${SITE_URL}/legal/privacy`}>Privacy</a><a href={`${SITE_URL}/legal/terms`}>Terms</a>
         <a href="https://github.com/terrainofficial" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
       {pal && <CommandPalette commands={commands} onClose={() => setPal(false)} />}

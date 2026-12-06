@@ -2,11 +2,17 @@
   "name": "terrain",
   "private": true,
   "version": "0.1.0",
-  "description": "Terrain — a calm, local-first control environment for AI agents, MCP servers and GitHub workflows.",
+  "description": "Terrain \u2014 a calm, local-first control environment for AI agents, MCP servers and GitHub workflows.",
   "license": "Apache-2.0",
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
-  "engines": { "node": ">=22.13" },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "site"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "concurrently -k -n server,web -c green,cyan \"npm run dev -w @terrain/server\" \"npm run dev -w @terrain/web\"",
     "build": "npm run build -w @terrain/web && npm run build -w @terrain/server",
@@ -14,7 +20,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "vitest run",
     "icons": "node scripts/build-icons.mjs",
-    "licenses": "node scripts/build-licenses.mjs"
+    "licenses": "node scripts/build-licenses.mjs",
+    "dev:site": "npm run dev -w @terrain/site",
+    "build:site": "npm run build -w @terrain/site"
   },
   "devDependencies": {
     "concurrently": "^9.0.0",
