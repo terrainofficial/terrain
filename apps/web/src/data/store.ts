@@ -173,6 +173,26 @@ export class Store {
     return next;
   }
 
+  /** Store a merged document that must be pushed again, based on a newer server version. */
+  rebase<T extends Doc>(col: SyncCollection, doc: T, serverVersion: number, base: Record<string, unknown>): T {
+    const next = { ...doc } as T;
+    let m = this.docs.get(col);
+    if (!m) this.docs.set(col, (m = new Map()));
+    m.set(next.id, next);
+    this.bump(col);
+    const key = `${col}/${next.id}`;
+    const meta: SyncMeta = { key, collection: col, id: next.id, serverVersion, base, dirty: true };
+    this.metaMap.set(key, meta);
+    void this.enqueue(async () => {
+      const tx = this.db.transaction([col, 'syncmeta'], 'readwrite');
+      tx.objectStore(col).put(next);
+      tx.objectStore('syncmeta').put(meta);
+      await txDone(tx);
+      this.channel?.postMessage({ col });
+    });
+    return next;
+  }
+
   /** Soft delete: a tombstone is kept so the deletion reaches other devices. */
   remove(col: SyncCollection, id: string) {
     const d = this.docs.get(col)?.get(id);

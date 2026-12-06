@@ -211,6 +211,8 @@ export interface SettingsDoc extends Base {
   reduceMotion: boolean;
   timeOverride: 'auto' | 'morning' | 'day' | 'evening' | 'night';
   activeWorkspaceId?: string;
+  /** Non-secret parameters of the optional end-to-end encryption of Personal Context. */
+  e2e?: { salt: string; check: string; iter: number };
 }
 
 export const SYNC_COLLECTIONS = [

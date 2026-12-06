@@ -1,18 +1,16 @@
-import { World } from './world/world';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/ui.css';
+import './styles/shell.css';
+import { createRoot } from 'react-dom/client';
+import { App } from './App';
 
-const canvas = document.createElement('canvas');
-canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block';
-const wrap = document.createElement('div');
-wrap.style.cssText = 'position:fixed;inset:0';
-wrap.appendChild(canvas);
-document.body.appendChild(wrap);
-const q = new URLSearchParams(location.search);
-const world = new World({ canvas, quality: (q.get('q') as any) ?? 'balanced', reduceMotion: false, onStats: (s) => ((window as any).__stats = s), onEnvironment: (e) => ((window as any).__env = e) });
-world.setTimeOverride((q.get('t') as any) ?? 'auto');
-world.setScroll(Number(q.get('p') ?? 0));
-world.setStoryNight(Number(q.get('n') ?? 0));
-(window as any).__world = world;
+createRoot(document.getElementById('root')!).render(<App />);
 
-world.lookYaw = Number(q.get('yaw') ?? 0) * Math.PI / 180;
-
-if (q.get('time')) world.setFixedTime(new Date(q.get('time')!));
+// Debug hooks for visual verification only (no effect in production behaviour).
+if (import.meta.env.DEV) {
+  const q = new URLSearchParams(location.search);
+  (window as unknown as Record<string, unknown>).__debugQuery = q.toString();
+}
