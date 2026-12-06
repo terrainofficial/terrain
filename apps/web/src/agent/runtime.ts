@@ -66,6 +66,34 @@ export class AgentRuntime {
   private running = new Map<string, AbortController>();
   constructor(private d: RuntimeDeps) {}
 
+  private chains = new Map<string, Promise<void>>();
+  private cancelled = new Set<string>();
+
+  /** Queue a task run behind whatever the agent is already doing (runs are strictly sequential per agent). */
+  enqueue(agentId: string, text: string, taskId: string): Promise<void> {
+    this.cancelled.delete(taskId);
+    this.patchTask(taskId, 'queued', this.running.has(agentId) ? 'Waiting for the agent to finish its current work' : undefined);
+    const prev = this.chains.get(agentId) ?? Promise.resolve();
+    const next = prev.then(async () => {
+      if (this.cancelled.delete(taskId)) return;
+      await this.run(agentId, text, { taskId });
+    }).catch(() => undefined);
+    this.chains.set(agentId, next);
+    void next.then(() => { if (this.chains.get(agentId) === next) this.chains.delete(agentId); });
+    return next;
+  }
+  /** Cancel a task that has not started yet. Returns false if it is already running. */
+  cancelQueued(taskId: string): boolean {
+    const t = this.d.store.get<Task & Doc>('tasks', taskId);
+    if (!t || t.state !== 'queued') return false;
+    this.cancelled.add(taskId);
+    this.patchTask(taskId, 'blocked', 'Cancelled before it started');
+    return true;
+  }
+  private patchTask(taskId: string | undefined, state: Task['state'], detail?: string) {
+    const t = taskId ? this.d.store.get<Task & Doc>('tasks', taskId) : undefined;
+    if (t && (t.state !== state || t.stateDetail !== detail)) this.d.store.put('tasks', { ...t, state, stateDetail: detail });
+  }
   isRunning(agentId: string) { return this.running.has(agentId); }
   stop(agentId: string) { this.running.get(agentId)?.abort(); }
 
@@ -171,10 +199,12 @@ export class AgentRuntime {
     if (effect === 'ask') {
       const approval = await this.ask(agent, tool, call, taskId, signal);
       effect = approval === 'denied' ? 'deny' : 'allow';
+      this.patchTask(taskId, 'running');
     }
     if (effect === 'deny') { result(decision.effect === 'deny' ? `Denied by policy (${decision.reason}).` : 'The user denied this action.', false); return; }
 
     this.setStatus(agent, 'running', tool.summary(call.args));
+    this.patchTask(taskId, 'running');
     const ctx: ToolCtx = { signal, agent, ws, store };
     try {
       const out = await tool.run(call.args, ctx);
@@ -196,6 +226,7 @@ export class AgentRuntime {
     } as Approval & Doc);
     this.log(agent, 'approval', { text: approval.summary, approvalId: approval.id, tool: tool.qualified, taskId });
     this.setStatus(agent, 'waiting', `Waiting for approval: ${approval.summary}`);
+    this.patchTask(taskId, 'waiting', `Waiting for approval: ${approval.summary}`);
     return new Promise((resolve) => {
       const check = () => {
         const a = store.getRaw('approvals', approval.id) as (Approval & Doc) | undefined;

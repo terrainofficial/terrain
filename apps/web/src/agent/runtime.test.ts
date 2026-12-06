@@ -105,6 +105,33 @@ describe('AgentRuntime', () => {
   });
 });
 
+describe('task queue', () => {
+  it('runs queued tasks one at a time per agent, and a cancelled queued task never runs', async () => {
+    const order: string[] = [];
+    let release!: () => void; const gate = new Promise<void>((r) => (release = r));
+    const { store, rt, agent } = await setup((req, turn) => { order.push(`${req.messages[0]!.role === 'user' ? (req.messages[0] as { content: string }).content : '?'}:${turn}`); return [{ type: 'text', delta: 'k' }]; }, []);
+    const mk = (id: string) => store.put('tasks', { id, createdAt: 1, updatedAt: 1, ws: agent.ws, title: id, description: id, agentId: agent.id, state: 'queued', trace: { tools: [], files: [] } } as Task & Doc);
+    ['t_a1', 't_b2', 't_c3'].forEach(mk);
+    const first = rt.enqueue(agent.id, 'A', 't_a1');
+    const second = rt.enqueue(agent.id, 'B', 't_b2');
+    const third = rt.enqueue(agent.id, 'C', 't_c3');
+    expect(rt.cancelQueued('t_b2')).toBe(true);
+    release(); void gate;
+    await Promise.all([first, second, third]);
+    const states = ['t_a1', 't_b2', 't_c3'].map((id) => store.get<Task & Doc>('tasks', id)!.state);
+    expect(states).toEqual(['completed', 'blocked', 'completed']);
+    expect(store.get<Task & Doc>('tasks', 't_b2')!.stateDetail).toMatch(/Cancelled/);
+  });
+  it('shows a task as waiting while an approval is pending', async () => {
+    const { store, rt, agent } = await setup(() => [call()], [tool()]);
+    store.put('tasks', { id: 't_w1', createdAt: 1, updatedAt: 1, ws: agent.ws, title: 'x', description: 'x', agentId: agent.id, state: 'queued', trace: { tools: [], files: [] } } as Task & Doc);
+    const p = rt.enqueue(agent.id, 'x', 't_w1');
+    await waitFor(() => store.get<Task & Doc>('tasks', 't_w1')?.state === 'waiting');
+    rt.stop(agent.id); await p;
+    expect(store.get<Task & Doc>('tasks', 't_w1')!.state).toBe('blocked');
+  });
+});
+
 describe('eventsToMessages', () => {
   const e = (ts: number, kind: AgentEvent['kind'], p: Partial<AgentEvent> = {}) => ({ id: `e${ts}`, createdAt: ts, updatedAt: ts, ws: 'w', ts, kind, ...p }) as AgentEvent;
   it('pairs calls with results, drops dangling calls', () => {

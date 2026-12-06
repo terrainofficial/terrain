@@ -13,6 +13,9 @@ import { Agents } from './app/pages/Agents';
 import { Chat } from './app/pages/Chat';
 import { Approvals } from './app/pages/Approvals';
 import { Settings } from './app/pages/Settings';
+import { Mcp, McpDetail } from './app/pages/Mcp';
+import { Tasks, TaskDetail } from './app/pages/Tasks';
+import { Activity } from './app/pages/Activity';
 import { RuntimeProvider } from './agent/RuntimeProvider';
 
 const NB = (name: string) => <NotBuilt name={name} />;
@@ -37,11 +40,13 @@ function Inner() {
           <Route index element={<Overview />} />
           <Route path="agents" element={<Agents />} />
           <Route path="agents/:id" element={<Chat />} />
-          <Route path="tasks/*" element={NB('Tasks')} />
-          <Route path="mcp/*" element={NB('MCP')} />
+          <Route path="tasks" element={<Tasks />} />
+          <Route path="tasks/:id" element={<TaskDetail />} />
+          <Route path="mcp" element={<Mcp />} />
+          <Route path="mcp/:id" element={<McpDetail />} />
           <Route path="workspaces" element={<Workspaces />} />
           <Route path="github/*" element={NB('GitHub')} />
-          <Route path="activity" element={NB('Activity')} />
+          <Route path="activity" element={<Activity />} />
           <Route path="approvals" element={<Approvals />} />
           <Route path="context" element={NB('Personal Context')} />
           <Route path="settings" element={<Settings />} />

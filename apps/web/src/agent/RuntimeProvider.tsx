@@ -55,5 +55,5 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
   }, [store]);
 
   const v = useMemo(() => ctx, [ctx]);
-  return v ? <C.Provider value={v}>{children}</C.Provider> : <>{children}</>;
+  return v ? <C.Provider value={v}>{children}</C.Provider> : null;
 }
