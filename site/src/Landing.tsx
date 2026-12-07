@@ -56,6 +56,23 @@ export function Landing() {
         </section>
 
         <section className="sec wrapx">
+          <div className="sec-h reveal"><h2>Every risky step asks first.</h2><p>You see exactly what an agent wants to change, and you decide.</p></div>
+          <div className="demo reveal">
+            <div className="demo-card" role="img" aria-label="Example of the approval dialog">
+              <div className="row"><Badge tone="warn">github.write</Badge><span className="mono mute">Example</span></div>
+              <strong>Create issue in acme/web</strong>
+              <pre className="mono">{`{\n  "title": "Fix flaky login test",\n  "labels": ["bug"]\n}`}</pre>
+              <div className="row wrap"><Button size="sm">Deny</Button><Button size="sm">Allow once</Button><Button size="sm" variant="primary">Always allow for this agent</Button></div>
+            </div>
+            <ul className="demo-list">
+              <li><b>Deny first.</b> A deny rule always wins over an allow rule.</li>
+              <li><b>Terminal is never implicit.</b> Commands need an explicit rule or approval.</li>
+              <li><b>Everything is logged.</b> Review every decision under Approvals.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section className="sec wrapx">
           <div className="sec-h reveal"><h2>Built to be trusted.</h2><p>Plain defaults and claims we can back up in the code.</p></div>
           <div className="cols-3 reveal">
             {PRINCIPLES.map(([t, d], i) => (<div key={t}><span className="eyebrow">0{i + 1}</span><h3>{t}</h3><p>{d}</p></div>))}
