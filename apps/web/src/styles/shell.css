@@ -51,3 +51,12 @@
 .world-fallback[data-phase='night'] { background: linear-gradient(#03050a, #0d1626 62%, #0b1608 62%, #050a03); }
 .world-fallback[data-phase='morning'] { background: linear-gradient(#3b5a85, #f0c9a0 62%, #2e4a22 62%, #16260f); }
 .world-fallback[data-phase='evening'] { background: linear-gradient(#27304f, #e88a5a 62%, #26391a 62%, #121d0b); }
+
+/* ---- onboarding ---- */
+.onb { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: var(--bg); padding: 16px; }
+.onb-card { width: min(560px, 100%); border: 1px solid var(--line-strong); background: var(--bg); display: flex; flex-direction: column; min-height: 420px; }
+.onb-top, .onb-foot { display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.onb-top { border-bottom: 1px solid var(--line); } .onb-foot { border-top: 1px solid var(--line); }
+.onb-body { flex: 1; padding: 28px 24px; display: flex; flex-direction: column; gap: 12px; }
+.onb-body h2 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.02em; }
+.onb-body p { margin: 0; line-height: 1.55; }

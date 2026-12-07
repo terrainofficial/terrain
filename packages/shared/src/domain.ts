@@ -213,6 +213,8 @@ export interface SettingsDoc extends Base {
   activeWorkspaceId?: string;
   /** Master switch for Personal Context. Undefined means enabled. */
   contextEnabled?: boolean;
+  /** Set once the first-run walkthrough has been finished or skipped. */
+  onboarded?: boolean;
   /** Non-secret parameters of the optional end-to-end encryption of Personal Context. */
   e2e?: { salt: string; check: string; iter: number };
 }

@@ -10,6 +10,7 @@ import { useActiveWorkspace } from './workspace';
 import { useSync } from '../data/syncContext';
 import { Logo } from './Logo';
 import { ApprovalDialog } from './ApprovalDialog';
+import { Onboarding } from './Onboarding';
 import { SITE_URL } from '../lib/links';
 
 export const NAV = [
@@ -120,6 +121,7 @@ export function Shell() {
         <a href="https://github.com/terrainofficial" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
       <ApprovalDialog />
+      <Onboarding />
       {pal && <CommandPalette commands={commands} onClose={() => setPal(false)} />}
     </div>
   );

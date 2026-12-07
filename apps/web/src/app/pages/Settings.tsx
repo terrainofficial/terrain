@@ -5,8 +5,9 @@ import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Panel, Select, Swit
 import { PRESETS, deleteProvider, listProviders, providerConfig, saveProvider, type ProviderRecord } from '../../agent/providers';
 import { makeDriver } from '../../agent/drivers';
 import { friendlyError } from '../../agent/runtime';
+import { ConnectionsSection, DeleteAccountSection, DiagnosticsSection, PrivacySection, SessionsSection, SyncSection } from './SettingsSections';
 
-function ProviderDialog({ initial, onClose, onSaved }: { initial?: ProviderRecord; onClose: () => void; onSaved: () => void }) {
+export function ProviderDialog({ initial, onClose, onSaved }: { initial?: ProviderRecord; onClose: () => void; onSaved: () => void }) {
   const store = useStore(); const toast = useToast();
   const [preset, setPreset] = useState(0);
   const [name, setName] = useState(initial?.name ?? PRESETS[0]!.label);
@@ -73,8 +74,12 @@ export function Settings() {
     <div className="page">
       <div className="page-h"><div className="grow"><h1>Settings</h1><div className="sub">{user ? user.email ?? user.displayName : 'Local mode — data stays on this device'}</div></div></div>
       <Providers />
+      <SyncSection />
+      <ConnectionsSection />
+      <SessionsSection />
       <Panel title="Appearance & motion">
         <div className="col" style={{ gap: 16 }}>
+          <Field label="World quality" hint="Auto adapts to your device. Lower settings use less battery.">{(id) => <Select id={id} value={settings.quality} onChange={(e) => set({ quality: e.target.value as typeof settings.quality })}><option value="auto">Auto</option><option value="high">High</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="minimal">Minimal</option></Select>}</Field>
           <SwitchRow title="Reduce motion" desc="Turns off non-essential animation." checked={settings.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
         </div>
       </Panel>
@@ -85,6 +90,10 @@ export function Settings() {
             <Button variant="danger" onClick={() => setWipe(true)}>Erase local data</Button>
           </div></div>
       </Panel>
+      <PrivacySection />
+      <DiagnosticsSection />
+      {user && <DeleteAccountSection />}
+      <Panel title="Welcome tour"><Button onClick={() => set({ onboarded: false })}>Show the walkthrough again</Button></Panel>
       {wipe && <ConfirmDialog danger title="Erase local data" confirmLabel="Erase" typeToConfirm="ERASE" body="Deletes every workspace, agent, conversation and saved provider key stored in this browser. Synced copies on the server are not touched." onConfirm={async () => { await store.wipe(); location.href = '/app'; }} onClose={() => setWipe(false)} />}
     </div>
   );

@@ -9,6 +9,8 @@ import './styles/chat.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 
+import { installTelemetry } from './lib/telemetry';
+installTelemetry();
 createRoot(document.getElementById('root')!).render(<App />);
 
 // Debug hooks for visual verification only (no effect in production behaviour).
