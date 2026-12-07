@@ -9,3 +9,6 @@ coverage
 .vite
 test-results
 playwright-report
+.data-e2e
+playwright-report
+test-results
