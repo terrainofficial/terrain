@@ -211,6 +211,8 @@ export interface SettingsDoc extends Base {
   reduceMotion: boolean;
   timeOverride: 'auto' | 'morning' | 'day' | 'evening' | 'night';
   activeWorkspaceId?: string;
+  /** Master switch for Personal Context. Undefined means enabled. */
+  contextEnabled?: boolean;
   /** Non-secret parameters of the optional end-to-end encryption of Personal Context. */
   e2e?: { salt: string; check: string; iter: number };
 }

@@ -48,7 +48,7 @@ export function workspaceTools(ws: Workspace, ctxItems: (ContextItem & Doc)[], u
 }
 
 // ------------------------------------------------------------------ GitHub (through the server proxy; the token never reaches the browser)
-async function gh<T>(path: string, init?: { method?: string; json?: unknown; signal?: AbortSignal }): Promise<T> {
+export async function gh<T>(path: string, init?: { method?: string; json?: unknown; signal?: AbortSignal }): Promise<T> {
   try {
     return await api<T>(`/api/github/${path}`, { method: init?.method ?? 'GET', json: init?.json, signal: init?.signal });
   } catch (e) {

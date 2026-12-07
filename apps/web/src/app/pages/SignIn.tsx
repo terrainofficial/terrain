@@ -16,7 +16,8 @@ export function SignIn() {
   const add = p.get('add') === '1'; const err = p.get('error');
   useEffect(() => { if (user && !add && status === 'ready') nav('/app', { replace: true }); }, [user, add, status, nav]);
   const mode = add ? 'add' : 'login';
-  const href = (prov: string) => `/auth/${prov}/start?mode=${mode}&return=/app`;
+  const rawRet = p.get('return'); const ret = rawRet && rawRet.startsWith('/') && !rawRet.startsWith('//') ? rawRet : '/app';
+  const href = (prov: string) => `/auth/${prov}/start?mode=${mode}&return=${encodeURIComponent(ret)}`;
   return (
     <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 16 }}>
       <Panel glass className="" title={<span className="row"><Logo size={16} /> {add ? 'Add an account' : 'Sign in to Terrain'}</span>}>

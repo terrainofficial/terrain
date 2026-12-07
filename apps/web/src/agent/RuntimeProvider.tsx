@@ -7,6 +7,7 @@ import { makeDriver } from './drivers';
 import { providerConfig } from './providers';
 import { McpManager, fsSupported, fsTools, githubTools, toSpec, workspaceTools, type Tool } from './tools';
 import { api } from '../lib/api';
+import { activeContext } from './context';
 
 interface Ctx { runtime: AgentRuntime; mcp: McpManager }
 const C = createContext<Ctx | null>(null);
@@ -36,7 +37,7 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
       buildTools: async (agent: Agent & Doc, ws: Workspace & Doc, signal) => {
         const tools: Tool[] = [];
         const nat = new Set(agent.nativeServers);
-        if (nat.has('workspace')) tools.push(...workspaceTools(ws, store.list('context'), agent.usePersonalContext));
+        if (nat.has('workspace')) tools.push(...workspaceTools(ws, activeContext(store), agent.usePersonalContext));
         if (nat.has('github')) tools.push(...githubTools());
         if (nat.has('fs') && fsSupported()) tools.push(...fsTools());
         const cfgs = store.list<McpServerConfig & Doc>('mcpServers').filter((m) => agent.mcpServerIds.includes(m.id));

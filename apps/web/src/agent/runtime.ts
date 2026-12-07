@@ -9,6 +9,7 @@ import type { Agent, AgentEvent, AgentStatus, Approval, ContextItem, McpServerCo
 import type { Doc, Store } from '../data/store';
 import { newId, monotonicNow } from '../data/ids';
 import type { LlmDriver, Msg, ToolCall } from './drivers';
+import { activeContext } from './context';
 import { clip, toSpec, type Tool, type ToolCtx } from './tools';
 
 export const MAX_STEPS = 12;
@@ -132,7 +133,7 @@ export class AgentRuntime {
       const { tools, errors } = await this.d.buildTools(agent0, ws, ac.signal);
       for (const er of errors) this.log(agent0, 'mcp', { text: `MCP server “${er.server}” unavailable: ${er.message}`, ok: false, server: er.server });
       const byName = new Map(tools.map((t) => [t.name, t]));
-      const personal = store.list<ContextItem & Doc>('context');
+      const personal = activeContext(store);
 
       for (let step = 0; step < MAX_STEPS; step++) {
         if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');

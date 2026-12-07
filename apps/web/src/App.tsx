@@ -16,6 +16,8 @@ import { Settings } from './app/pages/Settings';
 import { Mcp, McpDetail } from './app/pages/Mcp';
 import { Tasks, TaskDetail } from './app/pages/Tasks';
 import { Activity } from './app/pages/Activity';
+import { PersonalContext } from './app/pages/PersonalContext';
+import { GitHubHome, GitHubRepo } from './app/pages/GitHub';
 import { RuntimeProvider } from './agent/RuntimeProvider';
 
 const NB = (name: string) => <NotBuilt name={name} />;
@@ -45,10 +47,11 @@ function Inner() {
           <Route path="mcp" element={<Mcp />} />
           <Route path="mcp/:id" element={<McpDetail />} />
           <Route path="workspaces" element={<Workspaces />} />
-          <Route path="github/*" element={NB('GitHub')} />
+          <Route path="github" element={<GitHubHome />} />
+          <Route path="github/:owner/:repo" element={<GitHubRepo />} />
           <Route path="activity" element={<Activity />} />
           <Route path="approvals" element={<Approvals />} />
-          <Route path="context" element={NB('Personal Context')} />
+          <Route path="context" element={<PersonalContext />} />
           <Route path="settings" element={<Settings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
