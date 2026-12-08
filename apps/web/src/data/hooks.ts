@@ -66,7 +66,7 @@ export const DEFAULT_SETTINGS: SettingsDoc & Doc = {
 };
 
 /** Subscribe to the plain (non-doc) stores, e.g. conflicts. */
-export function usePlain<T>(store: 'conflicts' | 'kv' | 'diagnostics', load: (s: Store) => Promise<T>, initial: T): T {
+export function usePlain<T>(store: 'conflicts' | 'kv' | 'diagnostics' | 'handles', load: (s: Store) => Promise<T>, initial: T): T {
   const s = useMaybeStore();
   const v = useVersion(s, `plain:${store}`);
   return useAsync(s, v, load, initial);

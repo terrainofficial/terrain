@@ -1,11 +1,30 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { RepoRef, Workspace } from '@terrain/shared';
-import { useAgents, useStore, useTasks } from '../../data/hooks';
+import { useAgents, usePlain, useStore, useTasks } from '../../data/hooks';
+import { connectFolder, fsSupported } from '../../agent/tools';
 import type { Doc } from '../../data/store';
 import { newWorkspace } from '../../session';
 import { useActiveWorkspace } from '../workspace';
 import { Badge, Button, ConfirmDialog, Dialog, Empty, Field, Input, Panel, Textarea, useToast } from '../../ui';
+
+function FolderField({ wsId }: { wsId: string }) {
+  const store = useStore(); const toast = useToast();
+  const rec = usePlain<{ id: string; name: string } | null>('handles', (s) => s.plainGet<{ id: string; name: string }>('handles', wsId).then((r) => r ?? null), null);
+  const connect = async () => {
+    try { const n = await connectFolder(store, wsId); toast(`Connected “${n}”`, 'ok'); }
+    catch (e) { if ((e as Error).name !== 'AbortError') toast('Couldn’t open that folder.', 'bad'); }
+  };
+  return (
+    <Field label="Local folder" hint="Lets agents with the Files tool read and write inside this one folder, only after you approve each action. The folder stays on this device and is never synced.">
+      {() => !fsSupported() ? <div className="mute">Your browser can’t give websites access to folders. Try a Chromium-based browser such as Chrome, Edge or Arc.</div> : (
+        <div className="row wrap">
+          {rec ? <><Badge tone="ok">{rec.name}</Badge><span className="grow" /><Button size="sm" onClick={() => void connect()}>Change</Button><Button size="sm" variant="danger" onClick={() => void store.plainDelete('handles', wsId)}>Disconnect</Button></>
+            : <><span className="mute grow">No folder connected.</span><Button size="sm" onClick={() => void connect()}>Connect folder…</Button></>}
+        </div>)}
+    </Field>
+  );
+}
 
 function EditDialog({ initial, onClose }: { initial: (Workspace & Doc) | null; onClose: () => void }) {
   const store = useStore(); const toast = useToast(); const { select } = useActiveWorkspace();
@@ -39,6 +58,7 @@ function EditDialog({ initial, onClose }: { initial: (Workspace & Doc) | null; o
           <div className="row wrap">{repos.map((r) => <Badge key={`${r.owner}/${r.name}`}>{r.owner}/{r.name}{r.branch ? `#${r.branch}` : ''} <button className="btn ghost sm icon" style={{ height: 16, width: 16 }} aria-label={`Remove ${r.owner}/${r.name}`} onClick={() => setRepos((x) => x.filter((y) => y !== r))}>✕</button></Badge>)}</div>
         </>)}
       </Field>
+      {initial ? <FolderField wsId={initial.id} /> : <Field label="Local folder" hint="Save the workspace first, then edit it to connect a folder.">{() => <span className="mute">Not connected.</span>}</Field>}
       <Field label="Project context" hint="Free text included in agent prompts for this workspace.">{(id) => <Textarea id={id} value={context} onChange={(e) => setContext(e.target.value)} />}</Field>
       <Field label="Environment (non-secret)" hint="KEY=value per line. Shown to agents. Never put secrets here — they sync.">{(id) => <Textarea id={id} className="mono" value={env} onChange={(e) => setEnv(e.target.value)} />}</Field>
     </Dialog>

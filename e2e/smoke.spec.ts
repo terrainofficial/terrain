@@ -45,3 +45,16 @@ test('API rejects unauthenticated access to proxies and exports', async ({ reque
     expect((await request.get(path)).status()).toBe(401);
   }
 });
+
+test('workspace dialog offers the local folder control', async ({ page }) => {
+  await page.goto('/app/workspaces');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await page.getByRole('button', { name: 'Edit' }).first().click();
+  await expect(page.getByText('Local folder')).toBeVisible();
+  // Headless Chromium exposes the File System Access API, so the connect button shows.
+  await expect(page.getByRole('button', { name: 'Connect folder…' })).toBeVisible();
+});
+
+test('icons and manifest are served', async ({ request }) => {
+  for (const p of ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/maskable-512.png', '/favicon.ico']) expect((await request.get(p)).ok(), p).toBeTruthy();
+});

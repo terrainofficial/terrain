@@ -23,7 +23,8 @@
     "build:site": "npm run build -w @terrain/site",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm test",
-    "licenses": "node scripts/build-licenses.mjs"
+    "licenses": "node scripts/build-licenses.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
