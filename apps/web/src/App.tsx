@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './session';
 import { SyncProvider } from './data/syncContext';
-import { WorldProvider } from './world/WorldProvider';
 import { ToastProvider } from './ui';
 import { Shell } from './app/Shell';
 import { Overview } from './app/pages/Overview';
@@ -30,11 +29,10 @@ function Gate({ children }: { children: React.ReactNode }) {
 
 function Inner() {
   const loc = useLocation();
-  const mode = 'app' as const;
   void loc;
   void lazy; void Suspense;
   return (
-    <WorldProvider mode={mode}>
+    <>
       <Routes>
         <Route path="/" element={<Navigate to="/app" replace />} />
         <Route path="/signin" element={<SignIn />} />
@@ -56,7 +54,7 @@ function Inner() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </WorldProvider>
+    </>
   );
 }
 

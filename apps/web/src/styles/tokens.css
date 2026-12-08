@@ -1,33 +1,35 @@
 :root {
-  /* Warm paper neutrals + one accent. Flat, no gradients. */
-  --bg: #fffaeb;
-  --bg-1: #fffdf6;
-  --bg-2: #f7f1de;
-  --bg-3: #efe8d0;
-  --line: rgba(31, 31, 31, 0.12);
-  --line-strong: rgba(31, 31, 31, 0.28);
-  --fg: #1f1f1f;
-  --fg-dim: rgba(31, 31, 31, 0.68);
-  --fg-mute: rgba(31, 31, 31, 0.46);
-  --ink: #1f1f1f;
-  --ink-fg: #fffaeb;
-  --accent: #fa520f;
-  --accent-strong: #d9430a;
-  --accent-dim: #fde3d3;
+  /* Foundable "workbench" palette: light grey page, white rounded panels, one blue accent. */
+  --bg: #f6f6f6;          /* page */
+  --bg-1: #ffffff;        /* panel */
+  --bg-2: #f9f9f9;        /* card */
+  --bg-3: #f0f0f0;        /* raised / selected */
+  --line: rgba(32, 36, 42, 0.125);
+  --line-strong: rgba(32, 36, 42, 0.22);
+  --fg: #1c1f26;
+  --fg-dim: #595b67;
+  --fg-mute: rgba(28, 31, 38, 0.46);
+  --ink: #0b1220;         /* dark pill buttons */
+  --ink-fg: #ffffff;
+  --accent: #2b63ca;
+  --accent-strong: #2157ba;
+  --accent-dim: #e6eefb;
   --accent-ink: #ffffff;
-  --warn: #b7791f;
+  --warn: #9a5b00;
   --danger: #c0341d;
-  --info: #2b5fa8;
-  --ok: #2f7d4f;
-  --font-sans: 'Inter Variable', 'Helvetica Neue', Arial, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --font-brand: 'Archivo Variable', 'Inter Variable', sans-serif;
-  --r: 0px; --r-ui: 2px; --r-composer: 6px;
+  --info: #2b63ca;
+  --ok: #17794a;
+  --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-brand: 'Archivo Variable', var(--font-sans);
+  --r: 16px; --r-ui: 12px; --r-composer: 24px; --r-panel: 24px;
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px;
-  --nav-h: 56px; --side-w: 260px; --maxw: 1240px;
-  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --t-fast: 120ms; --t: 180ms;
-  --shadow-pop: 0 8px 24px rgba(31, 31, 31, 0.12);
+  --nav-h: 56px; --side-w: 264px; --maxw: 1240px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --t-fast: 160ms; --t: 220ms;
+  --shadow-card: inset 0 0 0 1px rgba(25, 30, 40, .05), 0 1px 3px rgba(25, 30, 40, .03), 0 6px 16px -10px rgba(25, 30, 40, .1);
+  --shadow-panel: 0 4px 8px -2px rgba(1, 65, 99, .1), 0 2px 4px -1px rgba(1, 65, 99, .06);
+  --shadow-pop: 0 1px 2px rgba(37, 60, 89, .08), 0 6px 18px rgba(37, 60, 89, .1), 0 18px 44px -12px rgba(37, 60, 89, .18);
   color-scheme: light;
 }
-@media (prefers-contrast: more) { :root { --line: rgba(31,31,31,.4); --fg-dim: rgba(31,31,31,.85); } }
+@media (prefers-contrast: more) { :root { --line: rgba(32,36,42,.4); --fg-dim: #2f313a; } }

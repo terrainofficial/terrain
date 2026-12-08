@@ -1,9 +1,8 @@
-import { useMemo, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { useAgents, useApprovals, useStore } from '../data/hooks';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAgents, useApprovals, useStore, useSettings } from '../data/hooks';
 import { useSession } from '../session';
 import { useOnline } from '../lib/useOnline';
-import { useWorld } from '../world/WorldProvider';
 import { Button, Menu, Select, StatusDot } from '../ui';
 import { CommandPalette, useShortcuts, type Command } from './Palette';
 import { useActiveWorkspace } from './workspace';
@@ -35,7 +34,6 @@ export function Shell() {
   const { ws, all, select } = useActiveWorkspace();
   const approvals = useApprovals(ws?.id).filter((a) => a.state === 'pending').length;
   const sync = useSync();
-  const { env } = useWorld();
   const store = useStore();
 
   const goto = useMemo(() => Object.fromEntries(NAV.map((n) => [n.key, n.to])), []);
@@ -53,6 +51,17 @@ export function Shell() {
     ...all.map((w) => ({ id: `ws-${w.id}`, label: `Switch to workspace: ${w.name}`, group: 'Workspace', run: () => select(w.id) })),
   ], [nav, sync, store, all, select]);
 
+  // A prompt typed on the marketing site arrives as ?prompt=. It is never sent automatically: it
+  // waits in the composer of the first agent (or after you create one).
+  const loc = useLocation();
+  useEffect(() => {
+    const q = new URLSearchParams(loc.search).get('prompt');
+    if (!q || loc.pathname !== '/app') return;
+    sessionStorage.setItem('terrain.handoff', q.slice(0, 2000));
+    nav(agents[0] ? `/app/agents/${agents[0].id}` : '/app/agents?new=1', { replace: true });
+  }, [loc.pathname, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reduce = useSettings().reduceMotion;
+  useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce); }, [reduce]);
   const initial = (user?.displayName ?? 'L').slice(0, 1).toUpperCase();
   const agents = useAgents(ws?.id);
   return (
@@ -115,7 +124,6 @@ export function Shell() {
       </div>
 
       <footer className="footbar">
-        <span className="hide-sm">{env ? `${env.label} · ${env.place.label}` : ''}</span>
         <span className="grow" />
         <a href={`${SITE_URL}/docs`}>Docs</a><a href={`${SITE_URL}/legal/privacy`}>Privacy</a><a href={`${SITE_URL}/legal/terms`}>Terms</a>
         <a href="https://github.com/terrainofficial" target="_blank" rel="noreferrer">GitHub</a>

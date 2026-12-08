@@ -58,3 +58,9 @@ test('workspace dialog offers the local folder control', async ({ page }) => {
 test('icons and manifest are served', async ({ request }) => {
   for (const p of ['/manifest.webmanifest', '/icons/icon-192.png', '/icons/maskable-512.png', '/favicon.ico']) expect((await request.get(p)).ok(), p).toBeTruthy();
 });
+
+test('a prompt handed over from the website is kept, not sent', async ({ page }) => {
+  await page.goto('/app?prompt=Triage%20my%20issues');
+  await page.waitForURL(/\/app\/agents/);
+  expect(await page.evaluate(() => sessionStorage.getItem('terrain.handoff'))).toBe('Triage my issues');
+});

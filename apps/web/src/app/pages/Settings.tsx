@@ -79,7 +79,6 @@ export function Settings() {
       <SessionsSection />
       <Panel title="Appearance & motion">
         <div className="col" style={{ gap: 16 }}>
-          <Field label="World quality" hint="Auto adapts to your device. Lower settings use less battery.">{(id) => <Select id={id} value={settings.quality} onChange={(e) => set({ quality: e.target.value as typeof settings.quality })}><option value="auto">Auto</option><option value="high">High</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="minimal">Minimal</option></Select>}</Field>
           <SwitchRow title="Reduce motion" desc="Turns off non-essential animation." checked={settings.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
         </div>
       </Panel>

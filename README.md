@@ -20,7 +20,6 @@ You bring your own model keys; Terrain runs the agents, asks before anything con
 
 - A terminal bridge (the terminal category exists in the permission model; no executor is wired).
 - Shared organization workspaces.
-- WebGPU for the world scene (WebGL2 only).
 - Docs and legal pages on the site (legal text needs counsel).
 
 ## Quick start

@@ -60,10 +60,12 @@ button, textarea { font: inherit; color: inherit; }
 
 /* ---- hero ---- */
 .hero { position: relative; min-height: min(100svh, 920px); padding: calc(var(--nav-h) + 72px) var(--gutter) 120px; text-align: center; display: flex; flex-direction: column; align-items: center; overflow: hidden;
-  background: linear-gradient(var(--sky-top), var(--sky-mid) 55%, var(--sky-foot)); }
-.hero::before { content: ''; position: absolute; inset: 0; background: url(/img/sky-wide.webp) center bottom / cover no-repeat; mix-blend-mode: screen; pointer-events: none; }
+  background: linear-gradient(#4f8fe8, #7ab0ee 50%, #b3d6f6); }
+.hero::before { content: ''; position: absolute; inset: 0; background: url(/img/sky-wide.webp) center bottom / cover no-repeat; mix-blend-mode: screen; pointer-events: none; filter: saturate(.85) contrast(1.06); }
 @media (max-aspect-ratio: 3/5) { .hero::before { background-image: url(/img/sky-mobile.webp); } }
-.hero > * { position: relative; }
+.hero::after { content: ''; position: absolute; inset: 0; background: url(/img/grain.png) 0 0 / 160px 160px repeat; mix-blend-mode: soft-light; opacity: .55; pointer-events: none; }
+.hero { box-shadow: inset 0 -120px 120px -80px rgba(245, 245, 247, .9); }
+.hero > * { position: relative; z-index: 1; }
 .hero-mark { width: 84px; height: 84px; border-radius: 28px; display: grid; place-items: center; background: #fff; color: var(--ink); box-shadow: 0 10px 30px -10px rgba(24, 56, 110, .5), 0 2px 6px rgba(24, 56, 110, .15); }
 .hero h1 { margin-top: 44px; font-size: clamp(36px, 6vw, 63px); line-height: 1.04; letter-spacing: -.03em; font-weight: 600; text-wrap: balance; color: #0b0e14; max-width: 16ch; }
 .hero .sub { margin-top: 16px; font-size: clamp(17px, 2vw, 21px); font-weight: 500; letter-spacing: -.01em; color: rgba(11, 14, 20, .68); max-width: 36ch; }
@@ -158,7 +160,8 @@ button, textarea { font: inherit; color: inherit; }
 .cta { margin-top: 140px; border-radius: 40px; padding: clamp(48px, 9vw, 112px) var(--gutter); text-align: center; position: relative; overflow: hidden; background: linear-gradient(#4f88e6, #8fbcf3); }
 .cta::before { content: ''; position: absolute; inset: 0; background: url(/img/band.webp) center / cover no-repeat; mix-blend-mode: screen; }
 @media (max-aspect-ratio: 3/5) { .cta::before { background-image: url(/img/band-mobile.webp); } }
-.cta > * { position: relative; } .cta h2 { color: #fff; font-size: clamp(30px, 5vw, 48px); margin-bottom: 32px; text-shadow: 0 2px 20px rgba(20, 50, 120, .3); }
+.cta::after { content: ''; position: absolute; inset: 0; background: url(/img/grain.png) 0 0 / 160px 160px repeat; mix-blend-mode: soft-light; opacity: .5; pointer-events: none; }
+.cta > * { position: relative; z-index: 1; } .cta h2 { color: #fff; font-size: clamp(30px, 5vw, 48px); margin-bottom: 32px; text-shadow: 0 2px 20px rgba(20, 50, 120, .3); }
 .cta .prompt { margin: 0 auto; }
 
 /* footer */

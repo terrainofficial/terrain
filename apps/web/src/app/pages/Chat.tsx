@@ -115,7 +115,7 @@ export function Chat() {
   const all = useDocs<AgentEvent & Doc>('events');
   const events = useMemo(() => all.filter((e) => e.agentId === id).sort((a, b) => a.ts - b.ts || a.createdAt - b.createdAt), [all, id]);
   const items = useMemo(() => toItems(events), [events]);
-  const [edit, setEdit] = useState(false); const [del, setDel] = useState(false); const [seed, setSeed] = useState('');
+  const [edit, setEdit] = useState(false); const [del, setDel] = useState(false); const [seed, setSeed] = useState(() => { const h = sessionStorage.getItem('terrain.handoff'); if (h) sessionStorage.removeItem('terrain.handoff'); return h ?? ''; });
   const scroller = useRef<HTMLDivElement>(null); const stick = useRef(true);
   const busy = !!agent && ['running', 'thinking', 'waiting'].includes(agent.status) && runtime.isRunning(agent.id);
   const lastText = events.at(-1)?.text?.length ?? 0;
