@@ -6,6 +6,7 @@ import { Faq } from './components/Faq';
 import { Prompt } from './components/Prompt';
 import { ListTabs, Stage } from './components/ListTabs';
 import { Mark } from './components/Logo';
+import { Icon } from './components/Icons';
 
 const STORY = [
   { title: 'Meet your agents.', body: 'Create an agent, pick a model and the tools it may use. Anthropic, OpenAI-compatible and local Ollama models all work.' },
@@ -31,7 +32,7 @@ function StoryCard({ n }: { n: number }) {
   return <>{cards[n]}</>;
 }
 
-const TILES = ['GitHub', 'Google', 'Anthropic', 'OpenAI', 'Ollama', 'MCP', 'Files', 'Terminal', 'Approvals', 'Sync', 'Context', 'Export', 'Audit log', 'Workspaces', 'Offline'];
+const TILES = ['github', 'google', 'anthropic', 'openai', 'ollama', 'mcp', 'files', 'terminal', 'approvals', 'sync', 'context', 'export', 'audit', 'workspaces', 'offline'];
 const BENTO = [
   { title: 'Sign in with Google or GitHub', body: 'Minimum scopes. Repository access is asked for only when you choose a repository feature.' },
   { title: 'Your keys stay with you', body: 'Provider API keys are encrypted in your browser and are never sent to Terrain’s server.' },
@@ -96,7 +97,7 @@ export function Landing() {
               <h2>Everything an agent needs, handled.</h2>
               <ListTabs items={BENTO} onChange={setBento} dur={6} />
             </div>
-            <div className="grid-ui" aria-hidden>{TILES.map((t, i) => <div key={t} className={`tile ${(TILE_FOR[bento] ?? []).includes(i) ? 'on' : ''}`}>{t}</div>)}</div>
+            <div className="grid-ui" aria-hidden>{TILES.map((t, i) => <div key={t} className={`tile ${(TILE_FOR[bento] ?? []).includes(i) ? 'on' : ''}`}><Icon name={t} /></div>)}</div>
           </section>
 
           <section className="sec">
