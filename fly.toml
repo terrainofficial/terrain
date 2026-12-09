@@ -1,31 +1,37 @@
-app = "theaiterrain"
-primary_region = "syd"
+# fly.toml app configuration file generated for theaiterrain on 2026-12-09T01:54:11Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
 
+app = 'theaiterrain'
+primary_region = 'syd'
+
+[build]
 [env]
-  PUBLIC_URL = "https://theaiterrain.fly.dev"
-  PORT = "8787"
-  DATA_DIR = "/data"
-  TRUST_PROXY = "1"
-  TERRAIN_ALLOW_PRIVATE_MCP = "0"
+  DATA_DIR = '/data'
+  PORT = '8787'
+  PUBLIC_URL = 'https://theaiterrain.fly.dev'
+  TERRAIN_ALLOW_PRIVATE_MCP = '0'
+  TRUST_PROXY = '1'
 
-[mounts]
-  source = "terrain_data"
-  destination = "/data"
+[[mounts]]
+  source = 'terrain_data'
+  destination = '/data'
 
 [http_service]
   internal_port = 8787
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = 'stop'
   auto_start_machines = true
   min_machines_running = 0
 
   [[http_service.checks]]
-    method = "GET"
-    path = "/api/health"
-    interval = "30s"
-    timeout = "5s"
-    grace_period = "20s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '20s'
+    method = 'GET'
+    path = '/api/health'
 
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
