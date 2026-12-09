@@ -9,7 +9,7 @@ export type Files = Record<string, Uint8Array>;
 export interface RepoRecord { id: string; name: string; files: Files; updatedAt: number }
 
 export const LIMITS = { zip: 50_000_000, total: 100_000_000, file: 5_000_000, count: 10_000 };
-const SKIP = /(^|\/)(\.git|node_modules|__MACOSX|\.venv|__pycache__|target)(\/|$)|(^|\/)\.DS_Store$/;
+export const SKIP = /(^|\/)(\.git|node_modules|__MACOSX|\.venv|__pycache__|target)(\/|$)|(^|\/)\.DS_Store$/;
 const key = (wsId: string) => `zip:${wsId}`;
 
 /** Normalises a relative path and refuses anything that could point outside the repository. */
@@ -36,6 +36,25 @@ export function readZip(data: Uint8Array): { files: Files; skipped: number } {
   const top = entries[0]?.[0].split('/')[0];
   if (top && entries.every(([n]) => n.startsWith(`${top}/`))) entries = entries.map(([n, b]) => [n.slice(top.length + 1), b] as const);
   return { files: Object.fromEntries(entries), skipped };
+}
+
+const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/**
+ * Applies what a command changed (`before` → `after`) to the current files, so edits made
+ * elsewhere while it ran are kept for anything the command did not touch.
+ */
+export function applyChanges(current: Files, before: Files, after: Files): { files: Files; changed: string[] } {
+  const files = { ...current };
+  const changed: string[] = [];
+  for (const [path, data] of Object.entries(after)) {
+    const old = before[path];
+    if (!old || !same(old, data)) { files[path] = data; changed.push(`${old ? 'M' : 'A'} ${path}`); }
+  }
+  for (const path of Object.keys(before)) if (!(path in after)) { delete files[path]; changed.push(`D ${path}`); }
+  const total = Object.values(files).reduce((n, b) => n + b.length, 0);
+  if (changed.length && (total > LIMITS.total || Object.keys(files).length > LIMITS.count)) throw new Error('The command produced too many files to save (limit 100 MB, 10,000 files).');
+  return { files, changed };
 }
 
 export const writeZip = (files: Files) => zipSync(files);

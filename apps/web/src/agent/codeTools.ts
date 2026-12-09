@@ -1,7 +1,7 @@
 /** Tools that work on the uploaded repository, run code, and read web pages. */
 import { bytes, cleanPath, isText, listFiles, requireRepo, saveRepo, searchFiles, text } from './repo';
 import { runPython } from './python';
-import { runNode } from './node';
+import { runShell } from './node';
 import { api } from '../lib/api';
 import { clip, type Tool } from './tools';
 
@@ -29,8 +29,8 @@ export function codeRunTools(): Tool[] {
   return [
     { server: 'code', name: 'code__python', qualified: 'code.python', category: 'terminal', description: 'Run Python 3 in a browser sandbox. The uploaded repository is copied to /repo (the working directory). Changes made there are discarded; save with repo__write. Print what you want to see.', schema: obj({ code: S('Python source') }, ['code']), summary: (a) => `Run Python: ${clip(String(a.code), 80)}`,
       run: async (a, c) => { const r = await requireRepo(c.store, c.ws.id).catch(() => null); return clip(await runPython(need(a.code, 'code'), r?.files ?? {}, c.signal)); } },
-    { server: 'code', name: 'code__node', qualified: 'code.node', category: 'terminal', description: 'Run a shell command with Node.js and npm in a browser sandbox, e.g. "npm install && npm test". The uploaded repository is the working directory. Changes made there are not saved back; use repo__write.', schema: obj({ command: S('Shell command') }, ['command']), summary: (a) => `Run: ${clip(String(a.command), 80)}`,
-      run: async (a, c) => { const r = await requireRepo(c.store, c.ws.id).catch(() => null); return clip(await runNode(need(a.command, 'command'), r?.files ?? {}, c.signal)); } },
+    { server: 'code', name: 'code__node', qualified: 'code.node', category: 'terminal', description: 'Run a shell command with Node.js and npm in a browser sandbox, e.g. "npm install && npm test". The uploaded repository is the working directory. Files it creates, changes or deletes are saved to the repository. There is no git.', schema: obj({ command: S('Shell command') }, ['command']), summary: (a) => `Run: ${clip(String(a.command), 80)}`,
+      run: async (a, c) => clip(await runShell(c.store, c.ws.id, need(a.command, 'command'), c.signal)) },
   ];
 }
 

@@ -1,3 +1,4 @@
+import { getRepo, isText, text as text_ } from './repo';
 /**
  * Agent runtime. One run = one user turn: stream the model, execute tool calls (each gated by the
  * permission engine and, when needed, a human approval), feed results back, repeat until the model
@@ -137,6 +138,9 @@ export class AgentRuntime {
       const { tools, errors } = await this.d.buildTools(agent0, ws, ac.signal);
       for (const er of errors) this.log(agent0, 'mcp', { text: `MCP server “${er.server}” unavailable: ${er.message}`, ok: false, server: er.server });
       const personal = activeContext(store);
+      // Like OpenCode, instructions in the repo's AGENTS.md are part of the prompt.
+      const agentsFile = (await getRepo(store, ws.id).catch(() => undefined))?.files['AGENTS.md'];
+      const rules = agentsFile && isText(agentsFile) ? `\n\nInstructions from the repository's AGENTS.md:\n${text_(agentsFile).slice(0, 12_000)}` : '';
 
       for (let step = 0; step < MAX_STEPS; step++) {
         if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');
@@ -155,7 +159,7 @@ export class AgentRuntime {
           lastFlush = now; assistant = store.put('events', { ...assistant, text, updatedAt: now }, { touch: false }) as AgentEvent & Doc;
         };
         try {
-          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal), messages: history, tools: usable.map(toSpec), maxTokens: 4096, effort: agent.effort }, ac.signal)) {
+          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal) + rules, messages: history, tools: usable.map(toSpec), maxTokens: 4096, effort: agent.effort }, ac.signal)) {
             if (ev.type === 'text') {
               if (!assistant) { assistant = this.log(agent, 'assistant', { text: '', taskId: opts.taskId }); this.setStatus(agent, 'running', 'Writing'); }
               text += ev.delta; flush();
