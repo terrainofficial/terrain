@@ -163,11 +163,6 @@ void main(){
     vec3 amb = uAmbSky * 1.3;
     vec3 cloudCol = vec3(0.92, 0.93, 0.95) * (sunLight + moonLight + amb) * (1.0 - 0.28 * c);
     cloudCol += uSunColor * sunSide * (1.0 - c) * 0.35;           // silver lining
-    // duotone: warm soft dark gray in shadow -> soft yellow-white in light, blended over the physical lighting
-    float cl = dot(cloudCol, vec3(0.299, 0.587, 0.114));
-    float dt = smoothstep(0.02, 0.85, cl + 0.12 * lit);
-    vec3 duo = mix(vec3(0.20, 0.195, 0.165), vec3(1.0, 0.94, 0.74), dt) * (0.35 + 0.9 * cl);
-    cloudCol = mix(cloudCol, duo, 0.78);
     cloudCol = mix(col, cloudCol, 0.92);
     col = mix(col, cloudCol, c * hf);
   }
