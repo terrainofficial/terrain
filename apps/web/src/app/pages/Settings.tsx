@@ -3,6 +3,7 @@ import { useSettings, useStore, DEFAULT_SETTINGS } from '../../data/hooks';
 import { useSession } from '../../session';
 import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Panel, Select, SwitchRow, useToast } from '../../ui';
 import { PRESETS, deleteProvider, listProviders, providerConfig, saveProvider, type ProviderRecord } from '../../agent/providers';
+import { isNvidia, nvidiaModels } from '../../agent/models';
 import { makeDriver } from '../../agent/drivers';
 import { friendlyError } from '../../agent/runtime';
 import { ConnectionsSection, DeleteAccountSection, DiagnosticsSection, PrivacySection, SessionsSection, SyncSection } from './SettingsSections';
@@ -17,6 +18,13 @@ export function ProviderDialog({ initial, onClose, onSaved }: { initial?: Provid
   const [key, setKey] = useState('');
   const [viaServer, setViaServer] = useState(initial?.viaServer ?? false);
   const pick = (i: number) => { const p = PRESETS[i]!; setPreset(i); setName(p.label); setKind(p.kind); setBaseUrl(p.baseUrl); setModels(p.models.join(', ')); setViaServer(!!p.viaServer); };
+  const nvidia = isNvidia(baseUrl);
+  useEffect(() => {
+    if (!nvidia || initial) return;
+    let stale = false;
+    void nvidiaModels(PRESETS.find((p) => isNvidia(p.baseUrl))!.models).then((list) => { if (!stale && list.length) setModels(list.join(', ')); }).catch(() => undefined);
+    return () => { stale = true; };
+  }, [nvidia, initial]);
   const valid = name.trim() && /^https?:\/\//.test(baseUrl) && (initial || !PRESETS[preset]!.needsKey || key.trim());
   const save = async () => {
     await saveProvider(store, { id: initial?.id, name: name.trim(), kind, baseUrl, models: models.split(',').map((m) => m.trim()).filter(Boolean), apiKey: key.trim() || undefined, viaServer });
@@ -28,7 +36,7 @@ export function ProviderDialog({ initial, onClose, onSaved }: { initial?: Provid
       <Field label="Name">{(id) => <Input id={id} value={name} onChange={(e) => setName(e.target.value)} />}</Field>
       <div className="grid-2">
         <Field label="API style">{(id) => <Select id={id} value={kind} onChange={(e) => setKind(e.target.value as ProviderRecord['kind'])}><option value="anthropic">Anthropic Messages</option><option value="openai">OpenAI-compatible</option></Select>}</Field>
-        <Field label="Models" hint="Comma separated suggestions.">{(id) => <Input id={id} value={models} onChange={(e) => setModels(e.target.value)} className="mono" />}</Field>
+        <Field label="Models" hint={nvidia ? 'All free with an NVIDIA key (rate limited). Pick one when you make an agent.' : 'Comma separated suggestions.'}>{(id) => <Input id={id} value={models} onChange={(e) => setModels(e.target.value)} className="mono" />}</Field>
       </div>
       <Field label="Base URL">{(id) => <Input id={id} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className="mono" />}</Field>
       <Field label="API key" hint={initial ? 'Leave empty to keep the saved key.' : 'Stays on this device. Not required for local models.'}>{(id) => <Input id={id} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className="mono" />}</Field>

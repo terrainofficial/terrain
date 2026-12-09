@@ -6,6 +6,7 @@ import { useMcpConfigs, useStore } from '../data/hooks';
 import type { Doc } from '../data/store';
 import { newId } from '../data/ids';
 import { listProviders, type ProviderRecord } from '../agent/providers';
+import { isNvidia, nvidiaModels } from '../agent/models';
 import { NATIVE_SERVERS } from '../agent/RuntimeProvider';
 import { Button, Dialog, Field, Input, Select, SwitchRow, Textarea } from '../ui';
 
@@ -22,6 +23,10 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
   const [personal, setPersonal] = useState(initial?.usePersonalContext ?? false);
   useEffect(() => { void listProviders(store).then((p) => { setProviders(p); if (!providerId && p[0]) { setProviderId(p[0].id); setModel(p[0].models[0] ?? ''); } }); }, [store]); // eslint-disable-line react-hooks/exhaustive-deps
   const prov = providers?.find((p) => p.id === providerId);
+  const nvidia = !!prov && isNvidia(prov.baseUrl);
+  const [live, setLive] = useState<string[] | null>(null);
+  useEffect(() => { if (nvidia && prov) void nvidiaModels(prov.models).then(setLive).catch(() => setLive(null)); }, [nvidia, providerId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const choices = [...new Set([...(live ?? prov?.models ?? []), ...(model ? [model] : [])])];
   const toggle = (list: string[], v: string, set: (x: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const valid = name.trim() && providerId && model.trim();
   const save = () => {
@@ -38,7 +43,7 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
       ) : (
         <div className="grid-2">
           <Field label="Provider">{(id) => <Select id={id} value={providerId} onChange={(e) => { setProviderId(e.target.value); setModel(providers?.find((p) => p.id === e.target.value)?.models[0] ?? ''); }}>{providers?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>}</Field>
-          <Field label="Model" hint={prov?.models.length ? 'Pick one or type any model id.' : 'Type the model id.'}>{(id) => <><Input id={id} list={`${id}-m`} value={model} onChange={(e) => setModel(e.target.value)} className="mono" /><datalist id={`${id}-m`}>{prov?.models.map((m) => <option key={m} value={m} />)}</datalist></>}</Field>
+          {nvidia ? <Field label="Model" hint="All free to try with your NVIDIA key (rate limited, for testing). It has no paid ones.">{(id) => <Select id={id} value={model} onChange={(e) => setModel(e.target.value)}>{choices.map((m) => <option key={m} value={m}>{live && !live.includes(m) ? `${m} · no longer listed` : `${m} · Free`}</option>)}</Select>}</Field> : <Field label="Model" hint={prov?.models.length ? 'Pick one or type any model id.' : 'Type the model id.'}>{(id) => <><Input id={id} list={`${id}-m`} value={model} onChange={(e) => setModel(e.target.value)} className="mono" /><datalist id={`${id}-m`}>{prov?.models.map((m) => <option key={m} value={m} />)}</datalist></>}</Field>}
         </div>
       )}
       <Field label="Instructions" hint="Optional system prompt. Workspace context is added automatically.">{(id) => <Textarea id={id} value={prompt} onChange={(e) => setPrompt(e.target.value)} />}</Field>
