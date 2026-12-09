@@ -7,7 +7,7 @@ Throughout, `PUBLIC_URL` is the origin users open Terrain on, with no trailing s
 | Environment | `PUBLIC_URL` |
 | --- | --- |
 | Local development | `http://localhost:5173` |
-| Production | your real domain, e.g. `https://terrain.example.com` (not decided yet — **replace the placeholder**) |
+| Production (Fly.io, per `fly.toml`) | `https://theaiterrain.fly.dev` — or your custom domain if you add one (then update `PUBLIC_URL` in `fly.toml` and the OAuth consoles) |
 
 > In development the Vite dev server (port 5173) proxies `/api` to the Terrain server (port 8787). OAuth redirects must point at **5173**, not 8787, so the session cookie is set on the origin the browser is using.
 
@@ -113,3 +113,13 @@ curl -s http://localhost:5173/api/auth/session
 `providers.google` / `providers.github` are `true` only when credentials are configured. Then open `/app` → Settings → Account.
 
 Troubleshooting: `redirect_uri_mismatch` → the URI in the console is not byte-identical to `{PUBLIC_URL}/api/auth/<provider>/callback` (scheme, host, port). `state_mismatch` → cookies blocked, or the callback was opened on a different origin than the one that started sign-in.
+
+## Deploying on Fly.io
+
+```bash
+fly volume create terrain_data --region syd --size 1
+fly secrets set TERRAIN_SECRET=$(openssl rand -base64 48) GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... GITHUB_CLIENT_ID=... GITHUB_CLIENT_SECRET=...
+fly deploy
+```
+
+Register `https://theaiterrain.fly.dev/api/auth/google/callback` and `https://theaiterrain.fly.dev/api/auth/github/callback`. The app auto-stops when idle; SQLite lives on the `terrain_data` volume, so run a single machine.
