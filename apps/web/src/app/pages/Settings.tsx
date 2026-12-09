@@ -15,10 +15,11 @@ export function ProviderDialog({ initial, onClose, onSaved }: { initial?: Provid
   const [baseUrl, setBaseUrl] = useState(initial?.baseUrl ?? PRESETS[0]!.baseUrl);
   const [models, setModels] = useState((initial?.models ?? PRESETS[0]!.models).join(', '));
   const [key, setKey] = useState('');
-  const pick = (i: number) => { const p = PRESETS[i]!; setPreset(i); setName(p.label); setKind(p.kind); setBaseUrl(p.baseUrl); setModels(p.models.join(', ')); };
+  const [viaServer, setViaServer] = useState(initial?.viaServer ?? false);
+  const pick = (i: number) => { const p = PRESETS[i]!; setPreset(i); setName(p.label); setKind(p.kind); setBaseUrl(p.baseUrl); setModels(p.models.join(', ')); setViaServer(!!p.viaServer); };
   const valid = name.trim() && /^https?:\/\//.test(baseUrl) && (initial || !PRESETS[preset]!.needsKey || key.trim());
   const save = async () => {
-    await saveProvider(store, { id: initial?.id, name: name.trim(), kind, baseUrl, models: models.split(',').map((m) => m.trim()).filter(Boolean), apiKey: key.trim() || undefined });
+    await saveProvider(store, { id: initial?.id, name: name.trim(), kind, baseUrl, models: models.split(',').map((m) => m.trim()).filter(Boolean), apiKey: key.trim() || undefined, viaServer });
     toast('Provider saved', 'ok'); onSaved(); onClose();
   };
   return (
@@ -31,7 +32,8 @@ export function ProviderDialog({ initial, onClose, onSaved }: { initial?: Provid
       </div>
       <Field label="Base URL">{(id) => <Input id={id} value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} className="mono" />}</Field>
       <Field label="API key" hint={initial ? 'Leave empty to keep the saved key.' : 'Stays on this device. Not required for local models.'}>{(id) => <Input id={id} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} className="mono" />}</Field>
-      <div className="mute" style={{ fontSize: 12.5 }}>Requests go straight from your browser to this URL. The key is encrypted at rest on this device, but anything running in this page could read it, so use a key with a spending limit.</div>
+      <SwitchRow title="Send through the Terrain server" desc="For APIs that block browsers, such as NVIDIA. Needs sign-in and an https URL. Your key passes through the server but isn’t stored there." checked={viaServer} onChange={setViaServer} />
+      <div className="mute" style={{ fontSize: 12.5 }}>{viaServer ? 'Requests go through the Terrain server to this URL.' : 'Requests go straight from your browser to this URL.'} The key is encrypted at rest on this device, but anything running in this page could read it, so use a key with a spending limit.</div>
     </Dialog>
   );
 }
@@ -48,7 +50,7 @@ function Providers() {
     try {
       const cfg = await providerConfig(store, p.id); const d = makeDriver(cfg!);
       let got = false;
-      for await (const e of d.stream({ model: p.models[0] ?? '', system: '', messages: [{ role: 'user', content: 'Reply with the single word: ok' }], tools: [], maxTokens: 16 }, AbortSignal.timeout(20_000))) if (e.type === 'text') got = true;
+      for await (const e of d.stream({ model: p.models[0] ?? '', system: '', messages: [{ role: 'user', content: 'Reply with the single word: ok' }], tools: [], maxTokens: 512 }, AbortSignal.timeout(60_000))) if (e.type === 'text') got = true;
       toast(got ? `${p.name} works` : `${p.name} answered without text`, got ? 'ok' : 'bad');
     } catch (e) { toast(friendlyError(e), 'bad'); } finally { setTesting(null); }
   };

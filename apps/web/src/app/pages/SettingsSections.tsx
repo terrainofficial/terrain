@@ -42,7 +42,7 @@ export function SyncSection() {
 export function ConnectionsSection() {
   const { user, providers, refresh } = useSession(); const toast = useToast();
   const [ids, setIds] = useState<{ provider: string; login?: string; scopes?: string[] }[]>([]);
-  useEffect(() => { if (user) api<{ identities?: typeof ids }>('/api/session').then((s) => setIds(s.identities ?? [])).catch(() => undefined); }, [user]);
+  useEffect(() => { if (user) api<{ user: { identities?: typeof ids } | null }>('/api/session').then((s) => setIds(s.user?.identities ?? [])).catch(() => undefined); }, [user]);
   if (!user) return <Panel title="Account"><div className="col"><p className="dim" style={{ margin: 0 }}>You’re in local mode. Sign in to sync and to use GitHub.</p><div><a className="btn" href="/signin">Sign in</a></div></div></Panel>;
   const remove = async (p: string) => { try { await api(`/api/identities/${p}`, { method: 'DELETE' }); await refresh(); toast(`${p} disconnected`, 'ok'); } catch (e) { toast((e as { code?: string }).code === 'last_identity' ? 'That’s your only sign-in method.' : friendlyError(e), 'bad'); } };
   return (

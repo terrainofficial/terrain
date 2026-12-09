@@ -1,5 +1,5 @@
 import {
-  createContext, useCallback, useContext, useEffect, useId, useMemo, useRef, useState,
+  createContext, useCallback, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState,
   type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -177,10 +177,18 @@ export function Menu({ trigger, children, align = 'left' }: { trigger: (p: { onC
     return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
   }, [open]);
   const close = useMemo(() => () => setOpen(false), []);
+  // Open upwards when there isn't room below (e.g. the account menu at the bottom of the sidebar).
+  const [up, setUp] = useState(false);
+  const pop = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) { setUp(false); return; }
+    const m = pop.current, a = ref.current;
+    if (m && a) setUp(a.getBoundingClientRect().bottom + 4 + m.offsetHeight > window.innerHeight && a.getBoundingClientRect().top > m.offsetHeight);
+  }, [open]);
   return (
     <div ref={ref} style={{ position: 'relative', display: 'inline-block' }}>
       {trigger({ onClick: () => setOpen((o) => !o), 'aria-haspopup': 'menu', 'aria-expanded': open })}
-      {open && <div role="menu" className="panel glass menu" style={{ top: 'calc(100% + 4px)', [align]: 0 }}>{children(close)}</div>}
+      {open && <div ref={pop} role="menu" className="panel glass menu" style={{ [up ? 'bottom' : 'top']: 'calc(100% + 4px)', [align]: 0 }}>{children(close)}</div>}
     </div>
   );
 }

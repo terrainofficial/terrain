@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Python sandbox</title>
+<script>
+// The interpreter lives in a worker so a runaway loop cannot freeze the app; removing the frame kills it.
+const workerSource = `
+  importScripts('https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js');
+  onmessage = async (e) => {
+    let out = '';
+    const add = (s) => { if (out.length < 40000) out += s + '\\n'; };
+    try {
+      const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/', stdout: add, stderr: add });
+      py.FS.mkdirTree('/repo');
+      for (const [path, data] of Object.entries(e.data.files)) {
+        const full = '/repo/' + path;
+        py.FS.mkdirTree(full.slice(0, full.lastIndexOf('/')));
+        py.FS.writeFile(full, data);
+      }
+      py.runPython("import os, sys; os.chdir('/repo'); sys.path.insert(0, '/repo')");
+      await py.loadPackagesFromImports(e.data.code, { messageCallback: () => {} });
+      const result = await py.runPythonAsync(e.data.code);
+      if (result !== undefined) add(String(result));
+    } catch (err) { add(String(err && err.message || err)); }
+    postMessage(out.trimEnd());
+  };
+`;
+addEventListener('message', (e) => {
+  if (e.source !== parent || e.data?.type !== 'run') return;
+  const w = new Worker(URL.createObjectURL(new Blob([workerSource], { type: 'text/javascript' })));
+  w.onmessage = (m) => parent.postMessage({ type: 'done', output: m.data }, '*');
+  w.onerror = (m) => parent.postMessage({ type: 'done', output: 'Sandbox error: ' + (m.message || 'could not load Python') }, '*');
+  w.postMessage({ code: e.data.code, files: e.data.files });
+});
+parent.postMessage({ type: 'ready' }, '*');
+</script>

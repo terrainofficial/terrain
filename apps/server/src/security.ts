@@ -55,13 +55,26 @@ export function securityHeaders(cfg: Config): MiddlewareHandler {
     "font-src 'self'",
     "connect-src 'self' https: http://localhost:* http://127.0.0.1:* http://[::1]:*" + (cfg.env === 'development' ? ' ws://localhost:*' : ''),
     "worker-src 'self' blob:",
+    // Python sandbox (this origin) and the WebContainers runtime that powers Node.js.
+    "frame-src 'self' https://stackblitz.com https://*.webcontainer.io https://*.webcontainer-api.io",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self' https://accounts.google.com https://github.com",
     "frame-ancestors 'none'",
   ].join('; ');
+  // Agent-written Python runs in this page: opaque origin, and it can only reach the package hosts.
+  const sandboxCsp = [
+    'sandbox allow-scripts',
+    "default-src 'none'",
+    "script-src 'unsafe-inline' 'unsafe-eval' blob: https://cdn.jsdelivr.net",
+    'worker-src blob:',
+    'connect-src https://cdn.jsdelivr.net https://pypi.org https://files.pythonhosted.org',
+    "frame-ancestors 'self'",
+  ].join('; ');
   return async (c, next) => {
     await next();
+    // Cross-origin isolation, which Node.js in the browser requires.
+    c.header('Cross-Origin-Embedder-Policy', 'credentialless');
     c.header('Content-Security-Policy', csp);
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -69,6 +82,11 @@ export function securityHeaders(cfg: Config): MiddlewareHandler {
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(), usb=()');
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (cfg.secure) c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    if (c.req.path.startsWith('/sandbox/')) {
+      c.header('Content-Security-Policy', sandboxCsp);
+      c.header('X-Frame-Options', 'SAMEORIGIN');
+      c.header('Cross-Origin-Resource-Policy', 'cross-origin');
+    }
   };
 }
 

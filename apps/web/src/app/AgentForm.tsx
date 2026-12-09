@@ -17,7 +17,7 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
   const [providerId, setProviderId] = useState(initial?.providerId ?? '');
   const [model, setModel] = useState(initial?.model ?? '');
   const [prompt, setPrompt] = useState(initial?.systemPrompt ?? '');
-  const [native, setNative] = useState<string[]>(initial?.nativeServers ?? ['workspace']);
+  const [native, setNative] = useState<string[]>(initial?.nativeServers ?? ['workspace', 'repo', 'code', 'web']);
   const [mcpIds, setMcpIds] = useState<string[]>(initial?.mcpServerIds ?? []);
   const [personal, setPersonal] = useState(initial?.usePersonalContext ?? false);
   useEffect(() => { void listProviders(store).then((p) => { setProviders(p); if (!providerId && p[0]) { setProviderId(p[0].id); setModel(p[0].models[0] ?? ''); } }); }, [store]); // eslint-disable-line react-hooks/exhaustive-deps

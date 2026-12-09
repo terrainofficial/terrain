@@ -8,6 +8,7 @@ import { providerConfig } from './providers';
 import { McpManager, fsSupported, fsTools, githubTools, toSpec, workspaceTools, type Tool } from './tools';
 import { api } from '../lib/api';
 import { activeContext } from './context';
+import { codeRunTools, repoTools, webTools } from './codeTools';
 
 interface Ctx { runtime: AgentRuntime; mcp: McpManager }
 const C = createContext<Ctx | null>(null);
@@ -15,6 +16,9 @@ export const useRuntime = () => { const c = useContext(C); if (!c) throw new Err
 export const NATIVE_SERVERS = [
   { id: 'workspace', label: 'Workspace', desc: 'Read workspace and project context' },
   { id: 'github', label: 'GitHub', desc: 'Repositories, issues, pull requests (needs sign-in and a GitHub connection)' },
+  { id: 'repo', label: 'Uploaded repo', desc: 'List, search, read and edit the repository zip you upload' },
+  { id: 'code', label: 'Run code', desc: 'Python and Node.js/npm in a browser sandbox (asks before each run)' },
+  { id: 'web', label: 'Web pages', desc: 'Read the text of public web pages (needs sign-in)' },
   { id: 'fs', label: 'Local folder', desc: 'Read and write files in a folder you connect (Chromium browsers)' },
 ] as const;
 
@@ -40,6 +44,9 @@ export function RuntimeProvider({ children }: { children: ReactNode }) {
         if (nat.has('workspace')) tools.push(...workspaceTools(ws, activeContext(store), agent.usePersonalContext));
         if (nat.has('github')) tools.push(...githubTools());
         if (nat.has('fs') && fsSupported()) tools.push(...fsTools());
+        if (nat.has('repo')) tools.push(...repoTools());
+        if (nat.has('code')) tools.push(...codeRunTools());
+        if (nat.has('web')) tools.push(...webTools());
         const cfgs = store.list<McpServerConfig & Doc>('mcpServers').filter((m) => agent.mcpServerIds.includes(m.id));
         const r = await mcp.tools(cfgs, signal);
         tools.push(...r.tools);

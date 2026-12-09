@@ -21,6 +21,8 @@ export function isBlockedAddress(addr: string): boolean {
     if (s === '::1' || s === '::' ) return true;
     const mapped = s.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
     if (mapped) return isBlockedAddress(mapped[1]);
+    // URL parsing rewrites mapped addresses to hex (::ffff:7f00:1), and NAT64 can embed any IPv4: refuse both.
+    if (s.startsWith('::') || s.startsWith('64:ff9b')) return true;
     return s.startsWith('fc') || s.startsWith('fd') || s.startsWith('fe8') || s.startsWith('fe9') || s.startsWith('fea') || s.startsWith('feb') || s.startsWith('ff');
   }
   return true;

@@ -6,7 +6,8 @@ import type { Doc } from '../../data/store';
 import { Badge, Button, ConfirmDialog, Dots, Empty, Menu, StatusDot, useToast } from '../../ui';
 import { Markdown } from '../../lib/markdown';
 import { AgentForm } from '../AgentForm';
-import { useRuntime } from '../../agent/RuntimeProvider';
+import { RepoControl } from '../RepoControl';
+import { NATIVE_SERVERS, useRuntime } from '../../agent/RuntimeProvider';
 import { decideApproval } from '../../agent/runtime';
 
 const SUGGESTIONS = ['Summarize the open issues in my repository', 'Explain this workspace to a new teammate', 'Draft release notes from the latest commits', 'Review my project context for gaps'];
@@ -95,8 +96,9 @@ function Composer({ busy, disabled, onSend, onStop, agent, initial }: { busy: bo
         <div className="composer-bar">
           <label className="btn ghost sm icon" title="Attach text files" aria-label="Attach text files" style={{ cursor: 'pointer' }}>＋<input type="file" multiple hidden onChange={(e) => { void attach(e.target.files); e.target.value = ''; }} /></label>
           <Menu trigger={(p) => <Button size="sm" variant="ghost" {...p}>Tools · {agent.nativeServers.length + agent.mcpServerIds.length}</Button>}>
-            {() => <>{['workspace', 'github', 'fs'].map((id) => <button key={id} role="menuitemcheckbox" aria-checked={agent.nativeServers.includes(id)} onClick={() => toggleTool(id)}><span style={{ width: 14 }}>{agent.nativeServers.includes(id) ? '✓' : ''}</span>{id === 'fs' ? 'Local folder' : id[0]!.toUpperCase() + id.slice(1)}</button>)}</>}
+            {() => <>{NATIVE_SERVERS.map(({ id, label }) => <button key={id} role="menuitemcheckbox" aria-checked={agent.nativeServers.includes(id)} onClick={() => toggleTool(id)}><span style={{ width: 14 }}>{agent.nativeServers.includes(id) ? '✓' : ''}</span>{label}</button>)}</>}
           </Menu>
+          <RepoControl key={agent.ws} wsId={agent.ws} compact />
           <span className="grow" />
           <span className="mono mute hide-sm" style={{ fontSize: 11.5, marginRight: 8 }}>{agent.model}</span>
           {busy ? <button className="send" onClick={onStop} aria-label="Stop"><span style={{ width: 10, height: 10, background: 'currentColor' }} /></button>

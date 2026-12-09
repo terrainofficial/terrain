@@ -14,6 +14,10 @@ You bring your own model keys; Terrain runs the agents, asks before anything con
 - **Personal context:** items you write or accept, per workspace, with a master switch, export, and opt-in sync with optional end-to-end encryption.
 - **Offline-first sync:** IndexedDB first, per-record versions, field-level three-way merge, conflicts kept for review.
 - **Sign-in:** Google and GitHub OAuth (code flow + PKCE) with minimum scopes; widen GitHub access only when you ask.
+- **Uploaded repo:** upload a zip; it stays in the browser, and agents can list, search, read and edit it. Download it to get changes back.
+- **Run code:** Python (Pyodide, in a sandboxed frame) and Node.js/npm (StackBlitz WebContainers: free for personal and non-commercial use, otherwise needs a licence; not in Safari). Each run asks first.
+- **Web pages:** agents can read the text of public https pages through the server.
+- **Server-routed models:** for APIs that block browsers, such as NVIDIA. The key passes through the server and is not stored.
 - **Marketing site** in [`site/`](site), deployable to Vercel on its own.
 
 ## Not built yet

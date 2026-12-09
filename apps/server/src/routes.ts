@@ -12,6 +12,7 @@ import { GITHUB_TIERS, GOOGLE_SCOPES } from './oauth';
 import { clientIp, rateLimit, type RateLimiter } from './security';
 import type { Sessions, Vars } from './session';
 import { guardedLookup, validateTarget } from './ssrf';
+import { BlockedTarget, open, readPage, streamBody } from './proxy';
 
 export function apiRoutes(cfg: Config, db: Db, crypto: Crypto, sessions: Sessions, rl: RateLimiter, fetchImpl: typeof fetch = fetch) {
   const app = new Hono<{ Variables: Vars }>();
@@ -266,6 +267,42 @@ export function apiRoutes(cfg: Config, db: Db, crypto: Crypto, sessions: Session
     });
     auditFor(c, 'mcp.proxy', { host: target.hostname, status: result.status });
     return result;
+  });
+
+  // ---------------------------------------------------------------- model proxy (APIs that refuse browser calls)
+  const llmSchema = z.object({ url: z.string().max(2048), headers: z.record(z.string().max(4096)).default({}), body: z.string().max(4_000_000) });
+  const llmHeaders = new Set(['authorization', 'x-api-key', 'anthropic-version', 'content-type']);
+  app.post('/llm/proxy', auth, rateLimit(rl, cfg, 'llm', 120), async (c) => {
+    const p = llmSchema.safeParse(await c.req.json().catch(() => null));
+    if (!p.success) return c.json({ error: 'invalid' }, 400);
+    const target = validateTarget(p.data.url, false);
+    if (!target || !/\/(chat\/completions|v1\/messages)$/.test(target.pathname)) return c.json({ error: 'blocked_target' }, 400);
+    // The key is forwarded and never stored or logged.
+    const headers: Record<string, string> = { 'user-agent': 'terrain-llm-proxy', 'accept-encoding': 'identity' };
+    for (const [k, v] of Object.entries(p.data.headers)) if (llmHeaders.has(k.toLowerCase())) headers[k.toLowerCase()] = v;
+    try {
+      const up = await open(target, { method: 'POST', headers, body: p.data.body, timeout: 120_000 });
+      auditFor(c, 'llm.proxy', { host: target.hostname, status: up.statusCode });
+      const status = up.statusCode ?? 502;
+      if (status >= 300 && status < 400) { up.destroy(); return c.json({ error: 'upstream_redirected' }, 502); }
+      return new Response(streamBody(up, 16 * 1024 * 1024), { status, headers: { 'content-type': up.headers['content-type'] ?? 'application/json', 'cache-control': 'no-store', 'x-terrain-proxy': 'upstream' } });
+    } catch (e) {
+      return c.json({ error: (e as { code?: string }).code === 'EBLOCKED' ? 'blocked_target' : 'upstream_unreachable' }, 502);
+    }
+  });
+
+  // ---------------------------------------------------------------- read a public web page
+  app.post('/web/read', auth, rateLimit(rl, cfg, 'web', 60), async (c) => {
+    const p = z.object({ url: z.string().max(2048) }).safeParse(await c.req.json().catch(() => null));
+    if (!p.success) return c.json({ error: 'invalid' }, 400);
+    try {
+      const page = await readPage(p.data.url);
+      auditFor(c, 'web.read', { host: new URL(page.url).hostname, status: page.status });
+      return c.json(page);
+    } catch (e) {
+      const blocked = e instanceof BlockedTarget || (e as { code?: string }).code === 'EBLOCKED';
+      return c.json({ error: blocked ? 'blocked_target' : 'upstream_unreachable' }, blocked ? 400 : 502);
+    }
   });
 
   // ---------------------------------------------------------------- opt-in telemetry

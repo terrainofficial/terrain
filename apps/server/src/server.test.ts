@@ -240,3 +240,31 @@ describe('security headers', () => {
     expect(r.headers.get('x-content-type-options')).toBe('nosniff');
   });
 });
+
+describe('model proxy and page reader', () => {
+  it('need a session and a CSRF token', async () => {
+    const t = createApp(loadConfig(env), { fetch: ghFetch() });
+    const body = { url: 'https://integrate.api.nvidia.com/v1/chat/completions', body: '{}' };
+    expect((await post(t, '/api/llm/proxy', jar(), null, body)).status).toBe(401);
+    expect((await post(t, '/api/web/read', jar(), null, { url: 'https://example.com' })).status).toBe(401);
+    const { cookies } = await signIn(t);
+    expect((await post(t, '/api/llm/proxy', cookies, null, body)).status).toBe(403);
+  });
+  it('refuse internal hosts and paths that are not model endpoints', async () => {
+    const t = createApp(loadConfig(env), { fetch: ghFetch() });
+    const { cookies } = await signIn(t);
+    const s = await (await t.app.request('/api/session', { headers: { cookie: cookies.header() } })).json() as any;
+    for (const url of ['https://127.0.0.1/v1/chat/completions', 'http://api.example.com/v1/chat/completions', 'https://api.github.com/user']) {
+      expect((await post(t, '/api/llm/proxy', cookies, s.csrf, { url, body: '{}' })).status).toBe(400);
+    }
+    expect((await post(t, '/api/web/read', cookies, s.csrf, { url: 'https://169.254.169.254/' })).status).toBe(400);
+  });
+  it('sandboxes the Python page and isolates the app', async () => {
+    const t = createApp(loadConfig(env));
+    const box = await t.app.request('/sandbox/python.html');
+    expect(box.headers.get('content-security-policy')).toContain('sandbox allow-scripts');
+    expect(box.headers.get('content-security-policy')).not.toContain('allow-same-origin');
+    const page = await t.app.request('/api/health');
+    expect(page.headers.get('cross-origin-embedder-policy')).toBe('credentialless');
+  });
+});

@@ -6,6 +6,7 @@ import { connectFolder, fsSupported } from '../../agent/tools';
 import type { Doc } from '../../data/store';
 import { newWorkspace } from '../../session';
 import { useActiveWorkspace } from '../workspace';
+import { RepoControl } from '../RepoControl';
 import { Badge, Button, ConfirmDialog, Dialog, Empty, Field, Input, Panel, Textarea, useToast } from '../../ui';
 
 function FolderField({ wsId }: { wsId: string }) {
@@ -58,6 +59,7 @@ function EditDialog({ initial, onClose }: { initial: (Workspace & Doc) | null; o
           <div className="row wrap">{repos.map((r) => <Badge key={`${r.owner}/${r.name}`}>{r.owner}/{r.name}{r.branch ? `#${r.branch}` : ''} <button className="btn ghost sm icon" style={{ height: 16, width: 16 }} aria-label={`Remove ${r.owner}/${r.name}`} onClick={() => setRepos((x) => x.filter((y) => y !== r))}>✕</button></Badge>)}</div>
         </>)}
       </Field>
+      {initial && <Field label="Repository zip" hint="Stored only in this browser. Agents can read, search and edit it; download it to get your changes back. Uploading a new zip replaces it.">{() => <RepoControl key={initial.id} wsId={initial.id} />}</Field>}
       {initial ? <FolderField wsId={initial.id} /> : <Field label="Local folder" hint="Save the workspace first, then edit it to connect a folder.">{() => <span className="mute">Not connected.</span>}</Field>}
       <Field label="Project context" hint="Free text included in agent prompts for this workspace.">{(id) => <Textarea id={id} value={context} onChange={(e) => setContext(e.target.value)} />}</Field>
       <Field label="Environment (non-secret)" hint="KEY=value per line. Shown to agents. Never put secrets here — they sync.">{(id) => <Textarea id={id} className="mono" value={env} onChange={(e) => setEnv(e.target.value)} />}</Field>

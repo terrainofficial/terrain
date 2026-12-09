@@ -1,5 +1,6 @@
 let csrf: string | null = null;
 export const setCsrf = (t: string | null) => { csrf = t; };
+export const getCsrf = () => csrf;
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string) { super(code); }
