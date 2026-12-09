@@ -99,6 +99,7 @@ function Composer({ busy, disabled, onSend, onStop, agent, initial }: { busy: bo
             {() => <>{NATIVE_SERVERS.map(({ id, label }) => <button key={id} role="menuitemcheckbox" aria-checked={agent.nativeServers.includes(id)} onClick={() => toggleTool(id)}><span style={{ width: 14 }}>{agent.nativeServers.includes(id) ? '✓' : ''}</span>{label}</button>)}</>}
           </Menu>
           <RepoControl key={agent.ws} wsId={agent.ws} compact />
+          <Button size="sm" variant={agent.mode === 'plan' ? 'primary' : 'ghost'} aria-pressed={agent.mode === 'plan'} title="Plan only reads and searches. Build can make changes." onClick={() => store.put('agents', { ...agent, mode: agent.mode === 'plan' ? 'build' : 'plan' })}>{agent.mode === 'plan' ? 'Plan mode' : 'Build mode'}</Button>
           <span className="grow" />
           <span className="mono mute hide-sm" style={{ fontSize: 11.5, marginRight: 8 }}>{agent.model}</span>
           {busy ? <button className="send" onClick={onStop} aria-label="Stop"><span style={{ width: 10, height: 10, background: 'currentColor' }} /></button>

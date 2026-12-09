@@ -67,6 +67,25 @@ export function htmlToText(html: string): string {
 
 export class BlockedTarget extends Error {}
 
+/** Exa's public MCP endpoint, which needs no key (rate limited). The same one OpenCode uses. */
+export function parseSearchReply(body: string): string {
+  const json = body.trimStart().startsWith('{') ? body : body.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).find((l) => l.includes('"result"') || l.includes('"error"')) ?? '';
+  const reply = JSON.parse(json) as { error?: { message?: string }; result?: { isError?: boolean; content?: { type: string; text?: string }[] } };
+  const text = reply.result?.content?.find((c) => c.text)?.text;
+  if (reply.error || reply.result?.isError || !text) throw new Error('search_failed');
+  return text.slice(0, 30_000);
+}
+
+export async function searchWeb(query: string): Promise<string> {
+  const up = await open(new URL('https://mcp.exa.ai/mcp'), {
+    method: 'POST', timeout: 25_000,
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'accept-encoding': 'identity', 'user-agent': 'terrain-search' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'web_search_exa', arguments: { query, numResults: 8 } } }),
+  });
+  if ((up.statusCode ?? 502) >= 300) { up.destroy(); throw new Error('search_failed'); }
+  return parseSearchReply(await new Response(streamBody(up, 1_000_000)).text());
+}
+
 export async function readPage(url: string): Promise<{ status: number; url: string; text: string }> {
   let current = url;
   for (let hop = 0; hop < 5; hop++) {

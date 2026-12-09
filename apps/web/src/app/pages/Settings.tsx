@@ -3,6 +3,7 @@ import { useSettings, useStore, DEFAULT_SETTINGS } from '../../data/hooks';
 import { useSession } from '../../session';
 import { Badge, Button, ConfirmDialog, Dialog, Field, Input, Panel, Select, SwitchRow, useToast } from '../../ui';
 import { PRESETS, deleteProvider, listProviders, providerConfig, saveProvider, type ProviderRecord } from '../../agent/providers';
+import { THEME_NAMES } from '../../lib/theme';
 import { isNvidia, nvidiaModels } from '../../agent/models';
 import { makeDriver } from '../../agent/drivers';
 import { friendlyError } from '../../agent/runtime';
@@ -89,6 +90,10 @@ export function Settings() {
       <SessionsSection />
       <Panel title="Appearance & motion">
         <div className="col" style={{ gap: 16 }}>
+          <div className="grid-2">
+            <Field label="Mode">{(id) => <Select id={id} value={settings.theme} onChange={(e) => set({ theme: e.target.value as 'auto' | 'light' | 'dark' })}><option value="auto">Match my device</option><option value="light">Light</option><option value="dark">Dark</option></Select>}</Field>
+            <Field label="Theme" hint="Colour themes from OpenCode.">{(id) => <Select id={id} value={settings.palette ?? 'terrain'} onChange={(e) => set({ palette: e.target.value })}>{THEME_NAMES.map((n) => <option key={n} value={n}>{n === 'terrain' ? 'Terrain (default)' : n}</option>)}</Select>}</Field>
+          </div>
           <SwitchRow title="Reduce motion" desc="Turns off non-essential animation." checked={settings.reduceMotion} onChange={(v) => set({ reduceMotion: v })} />
         </div>
       </Panel>

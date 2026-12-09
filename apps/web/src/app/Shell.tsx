@@ -1,3 +1,4 @@
+import { applyTheme } from '../lib/theme';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAgents, useApprovals, useStore, useSettings } from '../data/hooks';
@@ -60,7 +61,9 @@ export function Shell() {
     sessionStorage.setItem('terrain.handoff', q.slice(0, 2000));
     nav(agents[0] ? `/app/agents/${agents[0].id}` : '/app/agents?new=1', { replace: true });
   }, [loc.pathname, loc.search]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reduce = useSettings().reduceMotion;
+  const { reduceMotion: reduce, theme, palette, createdAt } = useSettings();
+  // createdAt is 0 until the saved settings have loaded; keep the cached theme until then.
+  useEffect(() => { if (createdAt) applyTheme(theme, palette ?? 'terrain'); }, [theme, palette, createdAt]);
   useEffect(() => { document.documentElement.classList.toggle('reduce-motion', reduce); }, [reduce]);
   const initial = (user?.displayName ?? 'L').slice(0, 1).toUpperCase();
   const agents = useAgents(ws?.id);

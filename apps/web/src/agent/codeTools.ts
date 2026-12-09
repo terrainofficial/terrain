@@ -36,6 +36,16 @@ export function codeRunTools(): Tool[] {
 
 export function webTools(): Tool[] {
   return [
+    { server: 'web', name: 'web__search', qualified: 'web.search', category: 'network', description: 'Search the web. Returns titles, URLs and excerpts. Use web__read_page to read a result in full.', schema: obj({ query: S('What to search for') }, ['query']), summary: (a) => `Search the web for ${a.query}`,
+      run: async (a, c) => {
+        try {
+          const r = await api<{ text: string }>('/api/web/search', { method: 'POST', json: { query: need(a.query, 'query') }, signal: c.signal });
+          return clip(r.text);
+        } catch (e) {
+          if ((e as { status?: number }).status === 401) throw new Error('Sign in to Terrain to search the web.');
+          throw new Error(`Web search failed (${(e as Error).message}).`);
+        }
+      } },
     { server: 'web', name: 'web__read_page', qualified: 'web.read_page', category: 'network', description: 'Fetch a public https web page and return its text. Cannot click, log in or run scripts.', schema: obj({ url: S('https URL') }, ['url']), scope: (a) => String(a.url), summary: (a) => `Read ${a.url}`,
       run: async (a, c) => {
         try {

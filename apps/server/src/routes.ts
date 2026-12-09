@@ -12,7 +12,7 @@ import { GITHUB_TIERS, GOOGLE_SCOPES } from './oauth';
 import { clientIp, rateLimit, type RateLimiter } from './security';
 import type { Sessions, Vars } from './session';
 import { guardedLookup, validateTarget } from './ssrf';
-import { BlockedTarget, open, readPage, streamBody } from './proxy';
+import { BlockedTarget, open, readPage, streamBody, searchWeb } from './proxy';
 
 export function apiRoutes(cfg: Config, db: Db, crypto: Crypto, sessions: Sessions, rl: RateLimiter, fetchImpl: typeof fetch = fetch) {
   const app = new Hono<{ Variables: Vars }>();
@@ -302,6 +302,18 @@ export function apiRoutes(cfg: Config, db: Db, crypto: Crypto, sessions: Session
     } catch (e) {
       const blocked = e instanceof BlockedTarget || (e as { code?: string }).code === 'EBLOCKED';
       return c.json({ error: blocked ? 'blocked_target' : 'upstream_unreachable' }, blocked ? 400 : 502);
+    }
+  });
+
+  app.post('/web/search', auth, rateLimit(rl, cfg, 'web', 60), async (c) => {
+    const p = z.object({ query: z.string().trim().min(1).max(500) }).safeParse(await c.req.json().catch(() => null));
+    if (!p.success) return c.json({ error: 'invalid' }, 400);
+    try {
+      const text = await searchWeb(p.data.query);
+      auditFor(c, 'web.search', {});
+      return c.json({ text });
+    } catch {
+      return c.json({ error: 'search_unavailable' }, 502);
     }
   });
 

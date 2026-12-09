@@ -18,7 +18,7 @@ export const NATIVE_SERVERS = [
   { id: 'github', label: 'GitHub', desc: 'Repositories, issues, pull requests (needs sign-in and a GitHub connection)' },
   { id: 'repo', label: 'Uploaded repo', desc: 'List, search, read and edit the repository zip you upload' },
   { id: 'code', label: 'Run code', desc: 'Python and Node.js/npm in a browser sandbox (asks before each run)' },
-  { id: 'web', label: 'Web pages', desc: 'Read the text of public web pages (needs sign-in)' },
+  { id: 'web', label: 'Web search', desc: 'Search the web and read public pages (needs sign-in)' },
   { id: 'fs', label: 'Local folder', desc: 'Read and write files in a folder you connect (Chromium browsers)' },
 ] as const;
 

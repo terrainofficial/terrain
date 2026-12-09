@@ -108,6 +108,8 @@ export interface Agent extends Base {
   model: string;
   /** Reasoning effort, for models that accept one. */
   effort?: string;
+  /** Plan mode only reads and searches; build (the default) can change things. */
+  mode?: 'plan' | 'build';
   status: AgentStatus;
   statusDetail?: string;
   currentTaskId?: string;
@@ -208,7 +210,9 @@ export interface ContextItem extends Base {
 
 export interface SettingsDoc extends Base {
   /** Singleton: id is always `settings`. */
-  theme: 'auto';
+  theme: 'auto' | 'light' | 'dark';
+  /** Colour theme name; undefined is Terrain's own. */
+  palette?: string;
   quality: 'auto' | 'high' | 'balanced' | 'performance' | 'minimal';
   reduceMotion: boolean;
   timeOverride: 'auto' | 'morning' | 'day' | 'evening' | 'night';

@@ -21,6 +21,9 @@ export interface RuntimeDeps {
   buildTools: (agent: Agent & Doc, ws: Workspace & Doc, signal: AbortSignal) => Promise<{ tools: Tool[]; errors: { server: string; message: string }[] }>;
 }
 
+/** The only tool categories offered in Plan mode. */
+const PLAN_SAFE = new Set<string>(['filesystem.read', 'github.read', 'network', 'mcp.read', 'workspace']);
+
 export function systemPrompt(agent: Agent, ws: Workspace, personal: ContextItem[], now = new Date()): string {
   const parts = [agent.systemPrompt.trim() || 'You are a careful, capable assistant working inside Terrain.'];
   parts.push(`Current date: ${now.toISOString().slice(0, 10)}.`);
@@ -29,6 +32,7 @@ export function systemPrompt(agent: Agent, ws: Workspace, personal: ContextItem[
   if (ws.context.trim()) parts.push(`Project context:\n${ws.context.trim()}`);
   const mine = personal.filter((c) => c.enabled && (!c.ws || c.ws === ws.id));
   if (agent.usePersonalContext && mine.length) parts.push(`User preferences (apply when relevant):\n${mine.map((c) => `- ${c.text}`).join('\n')}`);
+  if (agent.mode === 'plan') parts.push('You are in Plan mode. You can read and search but cannot change files or run code. Investigate what you need, then reply with a short numbered plan. The user switches to Build mode to have it carried out.');
   parts.push('Tools may require the user to approve them. If a call is denied, do not retry it; explain what you could not do.');
   return parts.join('\n\n');
 }
@@ -132,12 +136,14 @@ export class AgentRuntime {
       const provider = await this.d.driverFor(agent0.providerId).catch((e) => { throw new Error(`Model provider unavailable: ${(e as Error).message}`); });
       const { tools, errors } = await this.d.buildTools(agent0, ws, ac.signal);
       for (const er of errors) this.log(agent0, 'mcp', { text: `MCP server “${er.server}” unavailable: ${er.message}`, ok: false, server: er.server });
-      const byName = new Map(tools.map((t) => [t.name, t]));
       const personal = activeContext(store);
 
       for (let step = 0; step < MAX_STEPS; step++) {
         if (ac.signal.aborted) throw new DOMException('Stopped', 'AbortError');
         const agent = store.get<Agent & Doc>('agents', agentId) ?? agent0;
+        // Filtered each step, so switching to Plan mid-run takes effect and a hidden tool cannot be called.
+        const usable = agent.mode === 'plan' ? tools.filter((t) => PLAN_SAFE.has(t.category)) : tools;
+        const byName = new Map(usable.map((t) => [t.name, t]));
         const history = eventsToMessages(store.rawList('events').filter((e) => !e.deletedAt && (e as unknown as AgentEvent).agentId === agentId) as unknown as AgentEvent[]);
         this.setStatus(agent, 'thinking', step === 0 ? 'Thinking' : 'Reading results');
 
@@ -149,7 +155,7 @@ export class AgentRuntime {
           lastFlush = now; assistant = store.put('events', { ...assistant, text, updatedAt: now }, { touch: false }) as AgentEvent & Doc;
         };
         try {
-          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal), messages: history, tools: tools.map(toSpec), maxTokens: 4096, effort: agent.effort }, ac.signal)) {
+          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal), messages: history, tools: usable.map(toSpec), maxTokens: 4096, effort: agent.effort }, ac.signal)) {
             if (ev.type === 'text') {
               if (!assistant) { assistant = this.log(agent, 'assistant', { text: '', taskId: opts.taskId }); this.setStatus(agent, 'running', 'Writing'); }
               text += ev.delta; flush();
