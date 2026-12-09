@@ -1,3 +1,4 @@
+import { Repo } from './app/pages/Repo';
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './session';
@@ -45,6 +46,7 @@ function Inner() {
           <Route path="mcp" element={<Mcp />} />
           <Route path="mcp/:id" element={<McpDetail />} />
           <Route path="workspaces" element={<Workspaces />} />
+          <Route path="repo" element={<Repo />} />
           <Route path="github" element={<GitHubHome />} />
           <Route path="github/:owner/:repo" element={<GitHubRepo />} />
           <Route path="activity" element={<Activity />} />

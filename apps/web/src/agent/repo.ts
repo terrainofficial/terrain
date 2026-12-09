@@ -4,9 +4,16 @@
  */
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import type { Store } from '../data/store';
+import type { Commit } from './gitgraph';
 
 export type Files = Record<string, Uint8Array>;
-export interface RepoRecord { id: string; name: string; files: Files; updatedAt: number }
+export interface RepoRecord {
+  id: string; name: string; files: Files; updatedAt: number;
+  /** The files as uploaded, for showing what changed. Unchanged entries share memory with `files`. */
+  base?: Files;
+  /** Commits read from the zip's .git folder, if it had one. */
+  history?: Commit[];
+}
 
 export const LIMITS = { zip: 50_000_000, total: 100_000_000, file: 5_000_000, count: 10_000 };
 export const SKIP = /(^|\/)(\.git|node_modules|__MACOSX|\.venv|__pycache__|target)(\/|$)|(^|\/)\.DS_Store$/;
@@ -19,7 +26,7 @@ export function cleanPath(path: string): string {
   return parts.join('/');
 }
 
-export function readZip(data: Uint8Array): { files: Files; skipped: number } {
+export function readZip(data: Uint8Array): { files: Files; skipped: number; git: Files } {
   if (data.length > LIMITS.zip) throw new Error('That zip is over 50 MB.');
   let skipped = 0, total = 0, count = 0;
   const raw = unzipSync(data, {
@@ -35,7 +42,29 @@ export function readZip(data: Uint8Array): { files: Files; skipped: number } {
   // GitHub-style zips wrap everything in one folder; drop it.
   const top = entries[0]?.[0].split('/')[0];
   if (top && entries.every(([n]) => n.startsWith(`${top}/`))) entries = entries.map(([n, b]) => [n.slice(top.length + 1), b] as const);
-  return { files: Object.fromEntries(entries), skipped };
+  return { files: Object.fromEntries(entries), skipped, git: readGitFolder(data) };
+}
+
+/** The contents of the outermost .git folder, with paths relative to it. */
+function readGitFolder(data: Uint8Array): Files {
+  let total = 0;
+  const raw = unzipSync(data, { filter: (f) => !f.name.endsWith('/') && /(^|\/)\.git\//.test(f.name) && !f.name.includes('__MACOSX') && (total += f.originalSize) <= LIMITS.total });
+  const prefix = Object.keys(raw).filter((n) => n.endsWith('.git/HEAD')).sort((a, b) => a.length - b.length)[0]?.slice(0, -'HEAD'.length);
+  return prefix === undefined ? {} : Object.fromEntries(Object.entries(raw).filter(([n]) => n.startsWith(prefix)).map(([n, b]) => [n.slice(prefix.length), b]));
+}
+
+/** Like `git status`, against the uploaded files. */
+export function status(r: { files: Files; base?: Files }): { path: string; mark: 'A' | 'M' | 'D' }[] {
+  const base = r.base;
+  if (!base) return [];
+  const out: { path: string; mark: 'A' | 'M' | 'D' }[] = [];
+  for (const [path, data] of Object.entries(r.files)) {
+    const old = base[path];
+    if (!old) out.push({ path, mark: 'A' });
+    else if (!same(old, data)) out.push({ path, mark: 'M' });
+  }
+  for (const path of Object.keys(base)) if (!(path in r.files)) out.push({ path, mark: 'D' });
+  return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -72,10 +101,11 @@ export const saveRepo = (store: Store, r: RepoRecord) => store.plainPut('handles
 export const removeRepo = (store: Store, wsId: string) => store.plainDelete('handles', key(wsId));
 
 export async function importZip(store: Store, wsId: string, file: File) {
-  const { files, skipped } = readZip(new Uint8Array(await file.arrayBuffer()));
+  const { files, skipped, git } = readZip(new Uint8Array(await file.arrayBuffer()));
   const count = Object.keys(files).length;
   if (!count) throw new Error('No files found in that zip.');
-  await saveRepo(store, { id: key(wsId), name: file.name.replace(/\.zip$/i, ''), files, updatedAt: Date.now() });
+  const history = git.HEAD ? await import('./githistory').then((m) => m.readHistory(git)).catch(() => []) : [];
+  await saveRepo(store, { id: key(wsId), name: file.name.replace(/\.zip$/i, ''), files, base: { ...files }, history, updatedAt: Date.now() });
   return { count, skipped };
 }
 

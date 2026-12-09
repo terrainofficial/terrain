@@ -89,7 +89,7 @@ async function shell(store: Store, wsId: string, command: string, signal: AbortS
       const after = await readTree(wc, dir);
       const repo = await getRepo(store, wsId);
       const { files, changed } = applyChanges(repo?.files ?? {}, before, after);
-      if (changed.length && !signal.aborted) await saveRepo(store, { id: `zip:${wsId}`, name: repo?.name ?? 'project', files, updatedAt: Date.now() });
+      if (changed.length && !signal.aborted) await saveRepo(store, { base: {}, ...repo, id: `zip:${wsId}`, name: repo?.name ?? 'project', files, updatedAt: Date.now() });
       const saved = changed.length ? `\n[saved ${changed.length} file change${changed.length > 1 ? 's' : ''}]\n${changed.slice(0, 30).join('\n')}` : '';
       // Strip terminal colour and cursor codes.
       return `${out.replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').trim()}\n[exit code ${code}]${saved}`;

@@ -1,3 +1,5 @@
+import { CommitGraph } from '../CommitGraph';
+import type { Commit } from '../../agent/gitgraph';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../session';
@@ -86,7 +88,7 @@ export function GitHubHome() {
 }
 
 // ---------------------------------------------------------------- repo detail
-type Tab = 'overview' | 'pulls' | 'issues' | 'commits' | 'branches' | 'files';
+type Tab = 'overview' | 'pulls' | 'issues' | 'commits' | 'graph' | 'branches' | 'files';
 interface Item { number: number; title: string; state: string; user?: { login: string }; created_at: string; updated_at: string; html_url: string; draft?: boolean; pull_request?: unknown; labels?: { name: string }[]; head?: { ref: string }; base?: { ref: string } }
 
 function ItemList({ path, empty }: { path: string; empty: string }) {
@@ -106,6 +108,31 @@ function Commits({ base, def }: { base: string; def: string }) {
     {r.error ? <ErrorBox msg={r.error} retry={r.reload} /> : !r.data ? <div className="mute">Loading…</div> : r.data.length === 0 ? <Empty title="No commits" /> :
       <table className="table"><tbody>{r.data.map((c) => <tr key={c.sha}><td className="mono" style={{ width: 80 }}><a className="link" href={c.html_url} target="_blank" rel="noopener noreferrer">{c.sha.slice(0, 7)}</a></td><td>{c.commit.message.split('\n')[0]}</td><td className="mute hide-sm">{c.commit.author?.name}</td><td className="mute">{c.commit.author ? timeAgo(Date.parse(c.commit.author.date)) : ''}</td></tr>)}</tbody></table>}
   </div>;
+}
+
+interface ApiCommit { sha: string; parents: { sha: string }[]; commit: { message: string; author?: { name: string; date: string } } }
+
+/** The latest commits of up to eight branches (default first), drawn as one graph. */
+function Graph({ base, def, web }: { base: string; def: string; web: string }) {
+  const [state, setState] = useState<{ commits?: Commit[]; total?: number; error?: string }>({});
+  useEffect(() => {
+    let live = true;
+    const get = <T,>(path: string) => gh<T>(path);
+    (async () => {
+      const branches = await get<{ name: string; commit: { sha: string } }[]>(`${base}/branches?per_page=100`);
+      const pick = [...branches].sort((a, b) => Number(b.name === def) - Number(a.name === def)).slice(0, 8);
+      const logs = await Promise.all(pick.map((b) => get<ApiCommit[]>(`${base}/commits?per_page=60&sha=${encodeURIComponent(b.name)}`)));
+      const all = new Map<string, Commit>();
+      for (const c of logs.flat()) all.set(c.sha, { oid: c.sha, parents: c.parents.map((p) => p.sha), message: c.commit.message.split('\n')[0] ?? '', author: c.commit.author?.name ?? '', date: Date.parse(c.commit.author?.date ?? '') || 0, refs: [] });
+      for (const b of pick) all.get(b.commit.sha)?.refs.push(b.name);
+      if (live) setState({ commits: [...all.values()], total: branches.length });
+    })().catch((e) => { if (live) setState({ error: `Couldn’t load the graph (${(e as Error).message}).` }); });
+    return () => { live = false; };
+  }, [base, def]);
+  if (state.error) return <ErrorBox msg={state.error} />;
+  if (!state.commits) return <div className="mute">Loading…</div>;
+  if (!state.commits.length) return <Empty title="No commits" />;
+  return <div className="col"><div className="mute" style={{ fontSize: 12.5 }}>Latest 60 commits from {Math.min(8, state.total!)} of {state.total} branches.</div><CommitGraph commits={state.commits} href={(oid) => `${web}/commit/${oid}`} /></div>;
 }
 
 function Files({ base, def }: { base: string; def: string }) {
@@ -142,7 +169,7 @@ export function GitHubRepo() {
           <Button variant="primary" disabled={!ws || inWs || !info.data} onClick={() => { if (ws && info.data) { store.put('workspaces', { ...ws, repos: [...ws.repos, { owner: owner!, name: repo!, branch: info.data.default_branch }] }); toast('Added to workspace', 'ok'); } }}>{inWs ? 'In workspace' : 'Add to workspace'}</Button></div></div>
       {info.error && <ErrorBox msg={info.error} retry={info.reload} />}
       <Panel flush>
-        <Tabs value={tab} onChange={setTab} items={[{ id: 'overview', label: 'Overview' }, { id: 'pulls', label: 'Pull requests' }, { id: 'issues', label: 'Issues' }, { id: 'commits', label: 'Commits' }, { id: 'branches', label: 'Branches' }, { id: 'files', label: 'Files' }]} />
+        <Tabs value={tab} onChange={setTab} items={[{ id: 'overview', label: 'Overview' }, { id: 'pulls', label: 'Pull requests' }, { id: 'issues', label: 'Issues' }, { id: 'commits', label: 'Commits' }, { id: 'graph', label: 'Graph' }, { id: 'branches', label: 'Branches' }, { id: 'files', label: 'Files' }]} />
         <div className="panel-b" role="tabpanel">
           {tab === 'overview' && <div className="col" style={{ gap: 20 }}>
             {info.data && <div className="row wrap" style={{ gap: 20 }}>{info.data.private && <Badge>private</Badge>}<span className="dim">Default branch <span className="mono">{info.data.default_branch}</span></span><span className="dim">{info.data.stargazers_count} stars</span><span className="dim">{info.data.open_issues_count} open issues &amp; PRs</span></div>}
@@ -152,6 +179,7 @@ export function GitHubRepo() {
           {tab === 'pulls' && <div className="col"><Select aria-label="State" style={{ width: 140 }} value={state} onChange={(e) => setState(e.target.value as typeof state)}><option value="open">Open</option><option value="closed">Closed</option><option value="all">All</option></Select><ItemList key={state} path={`${base}/pulls?per_page=30&state=${state}`} empty="No pull requests" /></div>}
           {tab === 'issues' && <div className="col"><Select aria-label="State" style={{ width: 140 }} value={state} onChange={(e) => setState(e.target.value as typeof state)}><option value="open">Open</option><option value="closed">Closed</option><option value="all">All</option></Select><ItemList key={state} path={`${base}/issues?per_page=30&state=${state}`} empty="No issues" /></div>}
           {tab === 'commits' && info.data && <Commits base={base} def={info.data.default_branch} />}
+          {tab === 'graph' && info.data && <Graph base={base} def={info.data.default_branch} web={info.data.html_url} />}
           {tab === 'branches' && <BranchList base={base} />}
           {tab === 'files' && info.data && <Files base={base} def={info.data.default_branch} />}
         </div>

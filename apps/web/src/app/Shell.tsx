@@ -19,6 +19,7 @@ export const NAV = [
   { to: '/app/tasks', label: 'Tasks', key: 't' },
   { to: '/app/mcp', label: 'MCP', key: 'm' },
   { to: '/app/workspaces', label: 'Workspaces', key: 'w' },
+  { to: '/app/repo', label: 'Repo', key: 'r' },
   { to: '/app/github', label: 'GitHub', key: 'h' },
   { to: '/app/activity', label: 'Activity', key: 'y' },
   { to: '/app/approvals', label: 'Approvals', key: 'p' },
@@ -77,7 +78,7 @@ export function Shell() {
         </div>
         <Button className="side-new" variant="primary" onClick={() => { setSide(false); nav('/app/agents?new=1'); }}>New conversation</Button>
         <div className="side-scroll" onClick={() => setSide(false)}>
-          {NAV.slice(0, 9).map((n) => (
+          {NAV.slice(0, 10).map((n) => (
             <NavLink key={n.to} to={n.to} end={'end' in n} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               {n.label}{n.to === '/app/approvals' && approvals > 0 && <span className="count" aria-label={`${approvals} pending`}>{approvals}</span>}
             </NavLink>
