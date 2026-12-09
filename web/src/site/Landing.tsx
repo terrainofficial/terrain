@@ -88,7 +88,7 @@ export function Landing() {
         <div className="s-wide"><h2 className="h-sec" id="s10">Your workspace, after dark.</h2><div style={{ height: 14 }} />
           <p className="lede">{sky ? `The sky is computed from the date and your location, not a recording. Right now: ${sky.period}.` : 'The sky behind this page is computed from the date and your location.'}</p><div style={{ height: 26 }} /></div>
         <div className="s-wide demo-wrap"><div className="demo-banner" role="note">Demo data — an in-memory sample, not your workspace. Nothing here is saved.</div>
-          <div style={{ background: 'rgba(8,11,9,.78)', backdropFilter: 'blur(14px)', padding: 14, maxHeight: 640, overflow: 'hidden', pointerEvents: 'none' }} aria-hidden="true"><ServicesProvider services={demo} demo><div className="page"><Overview /></div></ServicesProvider></div></div>
+          <div style={{ background: 'rgba(22,20,14,.78)', backdropFilter: 'blur(14px)', padding: 14, maxHeight: 640, overflow: 'hidden', pointerEvents: 'none' }} aria-hidden="true"><ServicesProvider services={demo} demo><div className="page"><Overview /></div></ServicesProvider></div></div>
         <div className="s-wide hero-actions" style={{ justifyContent: 'center', marginTop: 36 }}><Link className="btn primary lg" to="/app">Open Terrain</Link><Link className="btn lg" to="/docs">Documentation</Link></div></div></section>
     </main>
     <Footer />

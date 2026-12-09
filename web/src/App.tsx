@@ -26,7 +26,7 @@ function Inner() {
   useEffect(() => { if (mode !== 'story') window.scrollTo(0, 0); }, [mode, loc.pathname]);
   return <>
     <a href="#main" className="btn" style={{ position: 'fixed', left: 8, top: -60, zIndex: 300 }} onFocus={(e) => (e.currentTarget.style.top = '8px')} onBlur={(e) => (e.currentTarget.style.top = '-60px')}>Skip to content</a>
-    <World mode={mode} quality={s.quality} location={s.approximateLocation} reducedMotion={s.reducedMotion} />
+    <World mode={mode} quality={s.quality} location={s.approximateLocation} reducedMotion={s.reducedMotion} blur={s.backgroundBlur ?? 'soft'} />
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/docs" element={<Docs />} /><Route path="/docs/:slug" element={<Docs />} />

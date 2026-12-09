@@ -158,6 +158,8 @@ export interface Settings extends BaseRecord {
   syncContext: boolean;
   approximateLocation: { lat: number; lon: number } | null;
   reducedMotion: 'system' | 'on' | 'off';
+  /** Gaussian blur + frosted-glass strength applied over the 3D background. Missing = 'soft'. */
+  backgroundBlur?: 'off' | 'soft' | 'strong';
   onboarded: boolean;
   activeWorkspaceId?: Id;
   defaultPolicy: PermissionPolicy;

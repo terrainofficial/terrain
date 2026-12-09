@@ -27,11 +27,11 @@ export function Icon({ name, className = '' }: { name: string; className?: strin
 /* ---------------- brand ---------------- */
 /** Mark: terrain steps rising left→right, a small square (the agent) on the ridge, and a thin water line. */
 export function LogoMark({ size = 22, mono = false }: { size?: number; mono?: boolean }) {
-  const g = mono ? 'currentColor' : '#86b35e', d = mono ? 'currentColor' : '#3f5c2a', s = mono ? 'currentColor' : '#8fb4cf';
+  const g = mono ? 'currentColor' : '#a9cdee', d = mono ? 'currentColor' : '#4a6580', s = mono ? 'currentColor' : '#e6dcb4';
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="Terrain">
       <rect x="3" y="20" width="6" height="6" fill={d} /><rect x="9" y="15" width="6" height="11" fill={d} /><rect x="15" y="11" width="6" height="15" fill={g} /><rect x="21" y="7" width="6" height="19" fill={g} />
-      <rect x="22.500" y="2.500" width="3" height="3" fill={mono ? 'currentColor' : '#e8eee9'} />
+      <rect x="22.500" y="2.500" width="3" height="3" fill={mono ? 'currentColor' : '#efeadb'} />
       <rect x="3" y="28" width="24" height="1.500" fill={s} />
     </svg>
   );
