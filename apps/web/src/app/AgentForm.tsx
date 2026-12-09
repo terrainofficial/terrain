@@ -6,7 +6,7 @@ import { useMcpConfigs, useStore } from '../data/hooks';
 import type { Doc } from '../data/store';
 import { newId } from '../data/ids';
 import { listProviders, type ProviderRecord } from '../agent/providers';
-import { isNvidia, nvidiaModels } from '../agent/models';
+import { effortToSend, effortsFor, isNvidia, nvidiaModels } from '../agent/models';
 import { NATIVE_SERVERS } from '../agent/RuntimeProvider';
 import { Button, Dialog, Field, Input, Select, SwitchRow, Textarea } from '../ui';
 
@@ -17,6 +17,7 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
   const [name, setName] = useState(initial?.name ?? '');
   const [providerId, setProviderId] = useState(initial?.providerId ?? '');
   const [model, setModel] = useState(initial?.model ?? '');
+  const [effort, setEffort] = useState(initial?.effort ?? '');
   const [prompt, setPrompt] = useState(initial?.systemPrompt ?? '');
   const [native, setNative] = useState<string[]>(initial?.nativeServers ?? ['workspace', 'repo', 'code', 'web']);
   const [mcpIds, setMcpIds] = useState<string[]>(initial?.mcpServerIds ?? []);
@@ -27,12 +28,13 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
   const [live, setLive] = useState<string[] | null>(null);
   useEffect(() => { if (nvidia && prov) void nvidiaModels(prov.models).then(setLive).catch(() => setLive(null)); }, [nvidia, providerId]); // eslint-disable-line react-hooks/exhaustive-deps
   const choices = [...new Set([...(live ?? prov?.models ?? []), ...(model ? [model] : [])])];
+  const efforts = prov ? effortsFor(prov.baseUrl, model) : [];
   const toggle = (list: string[], v: string, set: (x: string[]) => void) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   const valid = name.trim() && providerId && model.trim();
   const save = () => {
     const now = Date.now();
     const base: Agent & Doc = initial ?? { id: newId('agent'), createdAt: now, updatedAt: now, ws, name: '', icon: '', providerId, model, status: 'offline', systemPrompt: '', mcpServerIds: [], nativeServers: [], policy: defaultPolicy(), usePersonalContext: false, tokens: { input: 0, output: 0 } };
-    const saved = store.put('agents', { ...base, name: name.trim(), providerId, model: model.trim(), systemPrompt: prompt, nativeServers: native, mcpServerIds: mcpIds, usePersonalContext: personal });
+    const saved = store.put('agents', { ...base, name: name.trim(), providerId, model: model.trim(), effort: prov ? effortToSend(prov.baseUrl, model, effort) : effort || undefined, systemPrompt: prompt, nativeServers: native, mcpServerIds: mcpIds, usePersonalContext: personal });
     onClose(); onSaved?.(saved);
   };
   return (
@@ -46,6 +48,7 @@ export function AgentForm({ ws, initial, onClose, onSaved }: { ws: string; initi
           {nvidia ? <Field label="Model" hint="All free to try with your NVIDIA key (rate limited, for testing). It has no paid ones.">{(id) => <Select id={id} value={model} onChange={(e) => setModel(e.target.value)}>{choices.map((m) => <option key={m} value={m}>{live && !live.includes(m) ? `${m} · no longer listed` : `${m} · Free`}</option>)}</Select>}</Field> : <Field label="Model" hint={prov?.models.length ? 'Pick one or type any model id.' : 'Type the model id.'}>{(id) => <><Input id={id} list={`${id}-m`} value={model} onChange={(e) => setModel(e.target.value)} className="mono" /><datalist id={`${id}-m`}>{prov?.models.map((m) => <option key={m} value={m} />)}</datalist></>}</Field>}
         </div>
       )}
+      {prov && <Field label="Effort" hint="How long it thinks before answering. Lower is quicker. Models without this setting ignore it.">{(id) => <Select id={id} value={effortToSend(prov.baseUrl, model, effort) ?? ''} onChange={(e) => setEffort(e.target.value)}>{!effortToSend(prov.baseUrl, model) && <option value="">Model default</option>}{efforts.map((v) => <option key={v} value={v}>{v[0]!.toUpperCase() + v.slice(1)}</option>)}</Select>}</Field>}
       <Field label="Instructions" hint="Optional system prompt. Workspace context is added automatically.">{(id) => <Textarea id={id} value={prompt} onChange={(e) => setPrompt(e.target.value)} />}</Field>
       <div className="col" style={{ gap: 14 }}>
         <div className="label">Tools</div>

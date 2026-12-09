@@ -106,6 +106,8 @@ export interface Agent extends Base {
   icon: string;
   providerId: string;
   model: string;
+  /** Reasoning effort, for models that accept one. */
+  effort?: string;
   status: AgentStatus;
   statusDetail?: string;
   currentTaskId?: string;

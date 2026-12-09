@@ -1,4 +1,5 @@
 import { parseSse } from './sse';
+import { effortToSend } from './models';
 
 export interface ToolCall { id: string; name: string; args: Record<string, unknown> }
 export type Msg =
@@ -10,12 +11,19 @@ export type StreamEvent =
   | { type: 'text'; delta: string }
   | { type: 'tool_call'; call: ToolCall }
   | { type: 'usage'; input: number; output: number };
-export interface StreamRequest { model: string; system: string; messages: Msg[]; tools: ToolSpec[]; maxTokens: number }
+export interface StreamRequest { model: string; system: string; messages: Msg[]; tools: ToolSpec[]; maxTokens: number; effort?: string }
 export interface LlmDriver { stream(req: StreamRequest, signal: AbortSignal): AsyncGenerator<StreamEvent> }
 export interface ProviderCfg { kind: 'anthropic' | 'openai'; baseUrl: string; apiKey?: string; fetch?: typeof fetch }
 
 export class LlmError extends Error {
   constructor(public status: number, message: string) { super(message); }
+}
+
+/** Models differ in whether they take an effort setting, so a refusal is retried without it. */
+async function postWithEffort(f: typeof fetch, url: string, init: RequestInit, body: object, effort: object | null): Promise<Response> {
+  const res = await f(url, { ...init, body: JSON.stringify({ ...body, ...effort }) });
+  if (!effort || (res.status !== 400 && res.status !== 422)) return res;
+  return f(url, { ...init, body: JSON.stringify(body) });
 }
 
 async function fail(res: Response): Promise<never> {
@@ -48,14 +56,13 @@ export function anthropicDriver(cfg: ProviderCfg): LlmDriver {
           for (const c of m.toolCalls ?? []) push('assistant', { type: 'tool_use', id: c.id, name: c.name, input: c.args });
         } else push('user', { type: 'tool_result', tool_use_id: m.toolCallId, content: m.content, is_error: m.isError ?? false });
       }
-      const res = await f(`${cfg.baseUrl.replace(/\/$/, '')}/v1/messages`, {
+      const res = await postWithEffort(f, `${cfg.baseUrl.replace(/\/$/, '')}/v1/messages`, {
         method: 'POST', signal,
         headers: { 'content-type': 'application/json', 'x-api-key': cfg.apiKey ?? '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-        body: JSON.stringify({
-          model: req.model, max_tokens: req.maxTokens, stream: true, system: req.system || undefined, messages,
-          tools: req.tools.length ? req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema })) : undefined,
-        }),
-      });
+      }, {
+        model: req.model, max_tokens: req.maxTokens, stream: true, system: req.system || undefined, messages,
+        tools: req.tools.length ? req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.schema })) : undefined,
+      }, req.effort ? { output_config: { effort: req.effort } } : null);
       if (!res.ok || !res.body) await fail(res);
       const blocks = new Map<number, { id: string; name: string; json: string }>();
       let input = 0, output = 0;
@@ -101,13 +108,13 @@ export function openaiDriver(cfg: ProviderCfg): LlmDriver {
       }
       const headers: Record<string, string> = { 'content-type': 'application/json' };
       if (cfg.apiKey) headers.authorization = `Bearer ${cfg.apiKey}`;
-      const res = await f(`${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, {
+      const effort = effortToSend(cfg.baseUrl, req.model, req.effort);
+      const res = await postWithEffort(f, `${cfg.baseUrl.replace(/\/$/, '')}/chat/completions`, {
         method: 'POST', signal, headers,
-        body: JSON.stringify({
-          model: req.model, messages, stream: true, stream_options: { include_usage: true }, max_tokens: req.maxTokens,
-          tools: req.tools.length ? req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })) : undefined,
-        }),
-      });
+      }, {
+        model: req.model, messages, stream: true, stream_options: { include_usage: true }, max_tokens: req.maxTokens,
+        tools: req.tools.length ? req.tools.map((t) => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.schema } })) : undefined,
+      }, effort ? { reasoning_effort: effort } : null);
       if (!res.ok || !res.body) await fail(res);
       const calls = new Map<number, { id: string; name: string; json: string }>();
       let input = 0, output = 0;

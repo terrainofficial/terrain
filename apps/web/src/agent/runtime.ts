@@ -149,7 +149,7 @@ export class AgentRuntime {
           lastFlush = now; assistant = store.put('events', { ...assistant, text, updatedAt: now }, { touch: false }) as AgentEvent & Doc;
         };
         try {
-          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal), messages: history, tools: tools.map(toSpec), maxTokens: 4096 }, ac.signal)) {
+          for await (const ev of provider.stream({ model: agent.model, system: systemPrompt(agent, ws, personal), messages: history, tools: tools.map(toSpec), maxTokens: 4096, effort: agent.effort }, ac.signal)) {
             if (ev.type === 'text') {
               if (!assistant) { assistant = this.log(agent, 'assistant', { text: '', taskId: opts.taskId }); this.setStatus(agent, 'running', 'Writing'); }
               text += ev.delta; flush();
